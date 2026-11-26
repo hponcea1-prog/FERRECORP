@@ -277,3 +277,9 @@ td.detalle-sunat { white-space: normal; max-width: 280px; font-size: 13px; color
 .estado-resultados dd.negativo-num { color: var(--rojo); }
 .tabla-ticket input.cant-dev { width: 64px; }
 tfoot th { background: #fafbfb; }
+
+/* ---------- Padrón local (C27) ---------- */
+.padron-cargas { margin-top: 16px; }
+.padron-cargas h3 { margin-bottom: 6px; }
+#pd-resultado { margin-top: 16px; }
+code { font-family: var(--mono); font-size: 12px; background: var(--fondo); padding: 1px 4px; border-radius: 3px; }

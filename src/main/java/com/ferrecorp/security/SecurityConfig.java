@@ -50,7 +50,8 @@ public class SecurityConfig {
                         // RNF05: el ticket de pedido es solo del Vendedor.
                         .requestMatchers("/api/tickets/**").hasRole("VENDEDOR")
                         // RNF05: cajas y consulta de ventas son del Encargado; apertura, cobro y cierre, del Cajero.
-                        .requestMatchers("/api/cajas/**", "/api/ventas/**", "/api/comprobantes/**", "/api/finanzas/**").hasRole("ENCARGADO")
+                        .requestMatchers("/api/cajas/**", "/api/ventas/**", "/api/comprobantes/**", "/api/finanzas/**",
+                                "/api/padron/**").hasRole("ENCARGADO")
                         .requestMatchers("/api/mi-caja/**", "/api/cobro/**").hasRole("CAJERO")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e

@@ -11,8 +11,8 @@ public class Cliente {
 
     public enum TipoDocumento { DNI, RUC }
 
-    /** De dónde salió el nombre. Hasta el Sprint 5 siempre es MANUAL (PS3-6). */
-    public enum OrigenDatos { RENIEC, SUNAT, MANUAL }
+    /** De dónde salió el nombre. SIMULADO = padrón de prueba, nunca datos reales (C27). */
+    public enum OrigenDatos { RENIEC, SUNAT, MANUAL, SIMULADO }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

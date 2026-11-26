@@ -54,10 +54,12 @@ public class ConsultaDocumentoService {
             default -> { }
         }
 
-        Cliente c = clienteService.registrarDesdeFuente(tipo, n, r.nombre(), r.direccion(),
-                tipo == TipoDocumento.DNI ? Cliente.OrigenDatos.RENIEC : Cliente.OrigenDatos.SUNAT, actor.id());
-        return new ConsultaDocumentoResponse(ClienteResponse.de(c), tipo == TipoDocumento.DNI ? "RENIEC" : "SUNAT",
-                advertenciaRuc(r));
+        // C27: el proveedor dice el origen (SIMULADO para el padrón de prueba); si no, RENIEC o SUNAT.
+        Cliente.OrigenDatos origen = r.origen() != null ? r.origen()
+                : tipo == TipoDocumento.DNI ? Cliente.OrigenDatos.RENIEC : Cliente.OrigenDatos.SUNAT;
+        Cliente c = clienteService.registrarDesdeFuente(tipo, n, r.nombre(), r.direccion(), origen, actor.id());
+        String fuente = origen == Cliente.OrigenDatos.SIMULADO ? "PADRÓN DE PRUEBA" : origen.name();
+        return new ConsultaDocumentoResponse(ClienteResponse.de(c), fuente, advertenciaRuc(r));
     }
 
     /** PS5-3: avisa si el RUC no está ACTIVO y HABIDO, sin bloquear. */

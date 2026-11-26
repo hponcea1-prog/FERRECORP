@@ -177,6 +177,51 @@
                 </div>
             </section>
 
+            <!-- ===== Padrón local de DNI/RUC (Encargado, C27) ===== -->
+            <section id="vista-padron" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Padrón DNI/RUC</h2>
+                        <p>Datos con los que se completa el cliente al escribir su DNI o RUC en el ticket.</p>
+                    </div>
+                </div>
+                <div class="tarjeta">
+                    <dl class="totales estado-resultados">
+                        <dt>Proveedor de consulta en uso</dt><dd id="pd-proveedor"></dd>
+                        <dt>DNI en el padrón (de prueba)</dt><dd id="pd-dni"></dd>
+                        <dt>RUC en el padrón</dt><dd id="pd-ruc"></dd>
+                    </dl>
+                    <p class="ayuda">El proveedor se cambia con la variable de entorno <code>FERRECORP_CONSULTA_PROVEEDOR</code>
+                        (<code>padron</code>, <code>decolecta</code> o <code>ninguno</code>) y reiniciando el sistema; no hace falta tocar código.</p>
+                </div>
+
+                <div class="ticket-rejilla padron-cargas">
+                    <form id="form-padron-dni" class="tarjeta" novalidate>
+                        <h3>Cargar DNI (datos de prueba)</h3>
+                        <p class="ayuda">CSV con <code>dni;nombres</code> o <code>dni;nombres;apellido_paterno;apellido_materno</code>.
+                            Se acepta <code>;</code>, <code>,</code>, <code>|</code> o tabulación, con o sin cabecera.
+                            Los clientes que salgan de aquí quedan marcados como <strong>SIMULADO</strong>.</p>
+                        <div class="campo"><input id="pd-archivo-dni" type="file" accept=".csv,.txt" aria-label="Archivo de DNI"></div>
+                        <div class="acciones-ticket">
+                            <button class="btn btn-texto" type="button" data-vaciar="DNI">Vaciar padrón DNI</button>
+                            <button class="btn btn-primario" type="submit">Cargar DNI</button>
+                        </div>
+                    </form>
+                    <form id="form-padron-ruc" class="tarjeta" novalidate>
+                        <h3>Cargar RUC</h3>
+                        <p class="ayuda">CSV con <code>ruc;razon_social;estado;condicion;direccion</code> (las tres últimas son opcionales)
+                            o el <strong>«Padrón reducido del RUC»</strong> oficial de SUNAT (separado por <code>|</code>).</p>
+                        <div class="campo"><input id="pd-archivo-ruc" type="file" accept=".csv,.txt" aria-label="Archivo de RUC"></div>
+                        <label class="check"><input id="pd-oficial" type="checkbox"> Es el padrón oficial de SUNAT (no son datos de prueba)</label>
+                        <div class="acciones-ticket">
+                            <button class="btn btn-texto" type="button" data-vaciar="RUC">Vaciar padrón RUC</button>
+                            <button class="btn btn-primario" type="submit">Cargar RUC</button>
+                        </div>
+                    </form>
+                </div>
+                <div id="pd-resultado" class="tarjeta" hidden></div>
+            </section>
+
             <!-- ===== Nuevo ticket (Vendedor, CU02–CU04) ===== -->
             <section id="vista-nuevo-ticket" hidden>
                 <div class="encabezado">
@@ -895,5 +940,6 @@
 <script src="/js/ventas.js"></script>
 <script src="/js/caja.js"></script>
 <script src="/js/finanzas.js"></script>
+<script src="/js/padron.js"></script>
 </body>
 </html>

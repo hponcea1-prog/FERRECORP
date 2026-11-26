@@ -29,6 +29,7 @@
             { id: "ingresos", texto: "Ingreso de mercadería" },
             { id: "proveedores", texto: "Proveedores" },
             { id: "clientes", texto: "Clientes" },
+            { id: "padron", texto: "Padrón DNI/RUC" },
             { id: "cajas", texto: "Cajas" },
             { id: "ventas", texto: "Ventas" },
             { id: "comprobantes", texto: "Comprobantes" },

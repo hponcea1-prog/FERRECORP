@@ -67,6 +67,15 @@ class ConsultaDocumentoServiceTest {
     }
 
     @Test
+    void dniDelPadronDePruebaQuedaSimulado() { // C27
+        when(proveedor.consultarDni("99000001")).thenReturn(new Resultado(ConsultaDocumentoCliente.Estado.ENCONTRADO,
+                "LUCIA QUISPE", null, null, null, Cliente.OrigenDatos.SIMULADO));
+        var r = servicio.consultar(TipoDocumento.DNI, "99000001", vendedor);
+        assertThat(r.fuente()).isEqualTo("PADRÓN DE PRUEBA");
+        assertThat(r.cliente().origenDatos()).isEqualTo(Cliente.OrigenDatos.SIMULADO);
+    }
+
+    @Test
     void servicioCaidoONoEncontradoPermitenRegistroManual() {
         when(proveedor.consultarDni("11111111")).thenReturn(Resultado.noDisponible());
         assertThatThrownBy(() -> servicio.consultar(TipoDocumento.DNI, "11111111", vendedor))

@@ -224,3 +224,19 @@ Cada entrada indica qué decía el informe y cómo quedó en el código.
   - **Ganancia (PS6-8):** ingresos sin IGV − devoluciones sin IGV − costo neto − gastos. Las devoluciones se atribuyen al periodo de su venta.
   - **Reporte mensual (PS6-9):** comprobantes y notas (en negativo) del mes, con descarga CSV (`;`, UTF-8 con BOM, coma decimal).
   - **Ventas (PS6-10):** el listado muestra el margen bruto sin IGV de las ventas filtradas.
+
+### C27 · Padrón local de DNI/RUC y módulo de consulta intercambiable (CU05, CU06, RNF18)
+- **Fecha:** 2026-11-26 · **Estado:** Implementado
+- **Antes (C25):** la consulta usaba Decolecta, que requiere crear una cuenta y gastar cuota. El proyecto se presentará en clase, sin cuentas externas.
+- **Ahora:**
+  - **Módulo intercambiable:** la variable `FERRECORP_CONSULTA_PROVEEDOR` elige el proveedor **sin tocar código**: `padron` (por defecto), `decolecta` o `ninguno`. Conectar otra API (por ejemplo, una de SUNAT) es agregar una clase que implemente `ConsultaDocumentoCliente`.
+  - **Migración V7:** tablas `padron_dni` y `padron_ruc`; nuevo origen de cliente **`SIMULADO`**.
+  - **DNI:** solo datos de prueba, siempre `SIMULADO`. RENIEC no publica estos datos y la Ley 29733 protege los datos personales.
+  - **RUC:** datos de prueba (`SIMULADO`) o el **«Padrón reducido del RUC»** oficial de SUNAT (origen `SUNAT`).
+  - **Pantalla «Padrón DNI/RUC» del Encargado:**
+    - muestra el proveedor en uso y cuántos DNI y RUC hay cargados;
+    - permite cargar archivos CSV de hasta 50 MB (separador, cabecera y codificación se detectan solos);
+    - permite vaciar el padrón.
+
+    Cargar y vaciar es solo para el Encargado general.
+  - **Datos de ejemplo ficticios** en `datos/ejemplo/`: DNI que empiezan con `99` y RUC con `20999` o `10999`.

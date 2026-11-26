@@ -14,7 +14,13 @@ public interface ConsultaDocumentoCliente {
      * @param estado    estado del contribuyente, ej. ACTIVO (solo RUC)
      * @param condicion condición del contribuyente, ej. HABIDO (solo RUC)
      */
-    record Resultado(Estado resultado, String nombre, String direccion, String estado, String condicion) {
+    record Resultado(Estado resultado, String nombre, String direccion, String estado, String condicion,
+                     com.ferrecorp.model.Cliente.OrigenDatos origen) {
+
+        /** Sin origen explícito: RENIEC para DNI y SUNAT para RUC (lo decide el servicio). */
+        public Resultado(Estado resultado, String nombre, String direccion, String estado, String condicion) {
+            this(resultado, nombre, direccion, estado, condicion, null);
+        }
 
         public static Resultado noEncontrado() {
             return new Resultado(Estado.NO_ENCONTRADO, null, null, null, null);

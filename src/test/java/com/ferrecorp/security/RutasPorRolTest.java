@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         com.ferrecorp.controller.TicketController.class, com.ferrecorp.controller.CajaController.class,
         com.ferrecorp.controller.MiCajaController.class, com.ferrecorp.controller.CobroController.class,
         com.ferrecorp.controller.VentaController.class, com.ferrecorp.controller.DocumentoElectronicoController.class,
-        com.ferrecorp.controller.FinanzasController.class})
+        com.ferrecorp.controller.FinanzasController.class, com.ferrecorp.controller.PadronController.class})
 @Import({SecurityConfig.class, JwtService.class})
 class RutasPorRolTest {
 
@@ -64,6 +64,14 @@ class RutasPorRolTest {
     @MockitoBean com.ferrecorp.service.FinanzasService finanzasService;
     @MockitoBean com.ferrecorp.service.GastoService gastoService;
     @MockitoBean com.ferrecorp.service.ReporteMensualService reporteService;
+    @MockitoBean com.ferrecorp.service.PadronService padronService;
+
+    @Test
+    void elPadronEsSoloDelEncargado() throws Exception { // C27
+        mvc.perform(get("/api/padron").header("Authorization", tokenDe(2, Rol.VENDEDOR, true))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/padron").header("Authorization", tokenDe(3, Rol.CAJERO, true))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/padron").header("Authorization", tokenDe(1, Rol.ENCARGADO, true))).andExpect(status().isOk());
+    }
 
     @Test
     void finanzasYDevolucionesSonSoloDelEncargado() throws Exception { // RNF05, RNF15, C15
