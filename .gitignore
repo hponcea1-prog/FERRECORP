@@ -1,0 +1,30 @@
+# Compilación de Maven
+target/
+
+# Maven Wrapper: se versiona el script y su configuración, no la distribución descargada
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE y editores
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Sistema operativo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Registros
+*.log
+logs/
+
+# Secretos: nunca se versionan (CLAUDE.md). Las claves van en variables de entorno.
+.env
+*.env
+application-local.properties
+
+# Configuración local de Claude Code
+.claude/settings.local.json

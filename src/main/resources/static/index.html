@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FERRECORP · Iniciar sesión</title>
+    <link rel="stylesheet" href="/css/estilos.css">
+</head>
+<body>
+<main class="login-pagina">
+    <section class="login-lado">
+        <div class="marca"><span class="marca-icono">F</span> FERRECORP</div>
+        <div>
+            <h1>Sistema Punto de Venta</h1>
+            <p>Tickets de pedido, caja, comprobantes electrónicos e inventario por sede.</p>
+        </div>
+        <div class="franja"></div>
+    </section>
+
+    <section class="login-form-caja">
+        <form id="form-login" class="login-form" novalidate>
+            <h2>Iniciar sesión</h2>
+            <p class="sub">Ingrese con su usuario de empleado.</p>
+
+            <div id="alerta" class="alerta alerta-error" role="alert" hidden></div>
+
+            <div class="campo">
+                <label for="usuario">Usuario</label>
+                <input id="usuario" name="usuario" autocomplete="username" required autofocus>
+            </div>
+            <div class="campo">
+                <label for="password">Contraseña</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button id="btn-ingresar" class="btn btn-primario btn-bloque" type="submit">Ingresar</button>
+        </form>
+    </section>
+</main>
+<script src="/js/api.js"></script>
+<script src="/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+/* FERRECORP · estilos base. Paleta: carbón de taller + amarillo de seguridad. */
+:root {
+    --carbon: #1d2125;
+    --carbon-2: #2a3036;
+    --acero: #5b6670;
+    --linea: #d9dde1;
+    --fondo: #f3f4f5;
+    --papel: #ffffff;
+    --texto: #1d2125;
+    --suave: #5b6670;
+    --amarillo: #f5b700;
+    --amarillo-osc: #c99500;
+    --rojo: #c0392b;
+    --verde: #1e8449;
+    --radio: 6px;
+    --fuente: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: var(--fuente); color: var(--texto); background: var(--fondo); font-size: 15px; }
+h1, h2, h3 { margin: 0; }
+button, input, select { font: inherit; }
+
+/* ---------- Marca ---------- */
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .06em; }
+.marca-icono {
+    width: 34px; height: 34px; border-radius: 4px; display: grid; place-items: center;
+    background: var(--amarillo); color: var(--carbon); font-size: 18px; font-weight: 900;
+}
+.franja {
+    height: 6px;
+    background: repeating-linear-gradient(-45deg, var(--amarillo) 0 14px, var(--carbon) 14px 28px);
+}
+
+/* ---------- Login ---------- */
+.login-pagina { min-height: 100%; display: grid; grid-template-columns: 1.1fr 1fr; }
+.login-lado {
+    background: var(--carbon); color: #fff; padding: 48px; display: flex; flex-direction: column;
+    justify-content: space-between;
+}
+.login-lado .marca { font-size: 22px; }
+.login-lado h1 { font-size: 40px; line-height: 1.1; margin-top: 16px; max-width: 12ch; }
+.login-lado p { color: #b8c0c7; max-width: 38ch; line-height: 1.5; }
+.login-form-caja { display: grid; place-items: center; padding: 32px; }
+.login-form { width: 100%; max-width: 360px; }
+.login-form h2 { font-size: 24px; margin-bottom: 4px; }
+.login-form .sub { color: var(--suave); margin: 0 0 24px; }
+
+@media (max-width: 800px) {
+    .login-pagina { grid-template-columns: 1fr; }
+    .login-lado { padding: 28px; }
+    .login-lado h1 { font-size: 28px; }
+}
+
+/* ---------- Formularios ---------- */
+.campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.campo label { font-size: 13px; font-weight: 600; color: var(--carbon-2); }
+.campo input, .campo select {
+    padding: 10px 12px; border: 1px solid var(--linea); border-radius: var(--radio); background: #fff;
+}
+.campo input:focus, .campo select:focus, .buscador input:focus {
+    outline: 2px solid var(--amarillo); outline-offset: 0; border-color: var(--amarillo-osc);
+}
+.ayuda { font-size: 12px; color: var(--suave); }
+
+.btn {
+    border: 0; border-radius: var(--radio); padding: 10px 16px; cursor: pointer; font-weight: 600;
+    background: var(--carbon); color: #fff;
+}
+.btn:hover { background: var(--carbon-2); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn-primario { background: var(--amarillo); color: var(--carbon); }
+.btn-primario:hover { background: var(--amarillo-osc); }
+.btn-peligro { background: transparent; color: var(--rojo); border: 1px solid var(--rojo); padding: 6px 10px; }
+.btn-peligro:hover { background: var(--rojo); color: #fff; }
+.btn-texto { background: transparent; color: var(--suave); }
+.btn-texto:hover { background: var(--fondo); color: var(--texto); }
+.btn-bloque { width: 100%; }
+
+.alerta { padding: 10px 12px; border-radius: var(--radio); margin-bottom: 14px; font-size: 14px; }
+.alerta-error { background: #fbeae8; color: var(--rojo); border-left: 4px solid var(--rojo); }
+.alerta-info { background: #fff6d6; color: #6b5200; border-left: 4px solid var(--amarillo); }
+[hidden] { display: none !important; }
+
+/* ---------- Panel ---------- */
+.panel { min-height: 100%; display: grid; grid-template-rows: auto auto 1fr; }
+.barra {
+    background: var(--carbon); color: #fff; display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 24px; gap: 16px;
+}
+.barra .usuario { display: flex; align-items: center; gap: 14px; font-size: 14px; flex-wrap: wrap; justify-content: flex-end; }
+.barra .usuario .sede { color: #b8c0c7; }
+.barra .btn-texto { color: #b8c0c7; }
+.barra .btn-texto:hover { background: var(--carbon-2); color: #fff; }
+.insignia {
+    display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 700;
+    letter-spacing: .06em; background: var(--amarillo); color: var(--carbon);
+}
+
+.cuerpo { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+.menu { background: var(--papel); border-right: 1px solid var(--linea); padding: 16px 10px; }
+.menu button {
+    display: block; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 4px; border: 0;
+    border-radius: var(--radio); background: transparent; cursor: pointer; font-weight: 600; color: var(--carbon-2);
+}
+.menu button:hover { background: var(--fondo); }
+.menu button.activo { background: var(--carbon); color: #fff; box-shadow: inset 4px 0 0 var(--amarillo); }
+.menu button:disabled { color: #a3abb2; cursor: default; background: transparent; }
+.menu .proximo { font-size: 11px; font-weight: 400; display: block; }
+
+.contenido { padding: 28px 32px; max-width: 1100px; width: 100%; min-width: 0; }
+.encabezado { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+.encabezado h2 { font-size: 22px; }
+.encabezado p { margin: 4px 0 0; color: var(--suave); }
+
+.buscador { display: flex; gap: 8px; margin-bottom: 14px; }
+.buscador input { flex: 1; max-width: 360px; padding: 9px 12px; border: 1px solid var(--linea); border-radius: var(--radio); }
+
+.tabla-caja { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); background: #fafbfb; }
+tr:last-child td { border-bottom: 0; }
+td.mono { font-family: var(--mono); }
+.vacio { padding: 28px; text-align: center; color: var(--suave); }
+
+.estado { font-size: 12px; font-weight: 700; }
+.estado::before { content: "●"; margin-right: 6px; }
+.estado-activo { color: var(--verde); }
+.estado-baja { color: var(--acero); }
+
+.tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 24px; }
+.tarjeta h3 { margin-bottom: 8px; }
+.tarjeta p { color: var(--suave); line-height: 1.5; margin: 0; }
+
+/* ---------- Diálogos ---------- */
+dialog { border: 0; border-radius: 8px; padding: 0; width: min(460px, 92vw); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(29, 33, 37, .55); }
+dialog .dlg-cabecera { padding: 18px 22px 0; }
+dialog .dlg-cuerpo { padding: 16px 22px; }
+dialog .dlg-pie { display: flex; justify-content: flex-end; gap: 8px; padding: 0 22px 18px; }
+
+/* ---------- Avisos ---------- */
+.avisos { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+.aviso {
+    background: var(--carbon); color: #fff; padding: 12px 16px; border-radius: var(--radio);
+    border-left: 4px solid var(--verde); box-shadow: 0 6px 20px rgba(0,0,0,.2); max-width: 360px;
+}
+.aviso-error { border-left-color: var(--rojo); }
+
+@media (max-width: 800px) {
+    .cuerpo { grid-template-columns: 1fr; }
+    .menu { display: flex; gap: 4px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--linea); }
+    .menu button { width: auto; white-space: nowrap; }
+    .contenido { padding: 20px 16px; }
+}
+
+/* ---------- Inventario (Sprint 2) ---------- */
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.buscador select { padding: 9px 10px; border: 1px solid var(--linea); border-radius: var(--radio); background: #fff; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--carbon-2); white-space: nowrap; }
+tr.fila-baja td { background: #fdf0ee; }
+tr.fila-baja td.stock { color: var(--rojo); font-weight: 700; }
+.sin-precio { color: var(--suave); font-style: italic; }
+.acciones-fila { display: flex; gap: 6px; justify-content: flex-end; }
+.btn-mini { padding: 5px 9px; font-size: 13px; border-radius: 4px; border: 1px solid var(--linea); background: #fff; color: var(--carbon-2); cursor: pointer; }
+.btn-mini:hover { border-color: var(--carbon); }
+.btn-mini.peligro { color: var(--rojo); border-color: #e8b4ad; }
+.btn-mini.peligro:hover { background: var(--rojo); color: #fff; }
+
+.form-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 16px; }
+.form-rejilla .ancho, .form-rejilla .alerta { grid-column: 1 / -1; }
+.acciones { display: flex; justify-content: flex-end; }
+.subtitulo { font-size: 16px; margin: 26px 0 10px; }
+.dlg-ancho { width: min(760px, 94vw); }
+.dlg-cabecera p { margin: 4px 0 0; }
+
+.simulacion {
+    grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    background: #fffaf0; border: 1px dashed var(--amarillo-osc); border-radius: var(--radio); padding: 14px; margin-bottom: 14px;
+}
+.simulacion > div { display: flex; flex-direction: column; gap: 2px; }
+.simulacion strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.simulacion .resalte { color: var(--amarillo-osc); }
+.simulacion .ancho { grid-column: 1 / -1; }
+.precio-inline { width: 110px; padding: 6px 8px; border: 1px solid var(--linea); border-radius: 4px; }
+.tipo { font-size: 11px; font-weight: 700; letter-spacing: .05em; padding: 2px 6px; border-radius: 3px; background: var(--fondo); }
+.positivo { color: var(--verde); }
+.negativo { color: var(--rojo); }
+@media (max-width: 800px) { .simulacion { grid-template-columns: 1fr 1fr; } .buscador { flex-wrap: wrap; } }
+
+/* ---------- Ticket de pedido (Sprint 3) ---------- */
+.ticket-rejilla { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ticket-armado h3 { margin-bottom: 10px; }
+.tabla-ticket th, .tabla-ticket td { padding: 8px 6px; white-space: normal; }
+.tabla-ticket input { width: 64px; padding: 5px 6px; border: 1px solid var(--linea); border-radius: 4px; text-align: right; }
+.etiqueta-may { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .04em; background: var(--amarillo); color: var(--carbon); padding: 1px 5px; border-radius: 3px; margin-left: 4px; }
+.cant-agregar { width: 64px; padding: 5px 6px; border: 1px solid var(--linea); border-radius: 4px; text-align: right; }
+.etiqueta-gris { font-size: 12px; color: var(--suave); font-style: italic; }
+.totales { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 12px 0; font-variant-numeric: tabular-nums; }
+.totales dt { color: var(--suave); }
+.totales dd { margin: 0; text-align: right; }
+.totales .total { font-size: 20px; font-weight: 800; color: var(--carbon); }
+.grupo { border: 1px solid var(--linea); border-radius: var(--radio); padding: 10px 12px; margin: 0 0 12px; }
+.grupo legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+.grupo .check { margin-right: 16px; }
+.cliente-elegido { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #f0f7f2; border-left: 4px solid var(--verde); padding: 8px 10px; border-radius: 4px; }
+.lista-clientes { list-style: none; margin: 0 0 8px; padding: 0; max-height: 160px; overflow-y: auto; }
+.lista-clientes li button { width: 100%; text-align: left; background: #fff; border: 1px solid var(--linea); border-radius: 4px; padding: 7px 9px; margin-bottom: 4px; cursor: pointer; }
+.lista-clientes li button:hover { border-color: var(--carbon); }
+.lista-clientes li.nada { color: var(--suave); font-size: 13px; padding: 4px 0; }
+.acciones-ticket { display: flex; justify-content: space-between; }
+.estado-pendiente { color: #8a6d00; }
+.estado-anulado { color: var(--rojo); }
+
+/* Ticket impreso (PS3-7): ancho de ticketera de 80 mm */
+.ticket-impreso { width: 300px; margin: 0 auto; font-family: var(--mono); font-size: 12px; color: #000; }
+.ticket-impreso .centro { text-align: center; }
+.ticket-impreso .numero { font-size: 20px; font-weight: 800; margin: 6px 0; letter-spacing: .02em; }
+.ticket-impreso hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+.ticket-impreso table { width: 100%; border-collapse: collapse; }
+.ticket-impreso td, .ticket-impreso th { padding: 2px 0; border: 0; white-space: normal; font-size: 12px; background: none; color: #000; text-transform: none; letter-spacing: 0; }
+.ticket-impreso .der { text-align: right; }
+.ticket-impreso .grande { font-size: 15px; font-weight: 800; }
+.ticket-impreso .leyenda { border: 1px solid #000; padding: 5px; margin-top: 8px; text-align: center; font-weight: 700; }
+
+@media print {
+    body * { visibility: hidden !important; }
+    dialog[open] .ticket-impreso, dialog[open] .ticket-impreso * { visibility: visible !important; }
+    dialog[open] .ticket-impreso { position: absolute; left: 0; top: 0; width: 72mm; }
+    dialog::backdrop { background: none; }
+}
+@media (max-width: 1000px) { .ticket-rejilla { grid-template-columns: 1fr; } }
+
+/* ---------- Caja y ventas (Sprint 4) ---------- */
+.sesion-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.sesion-cabecera h3 { margin-bottom: 4px; }
+.sesion-acciones { display: flex; gap: 8px; }
+.totales.cuatro { grid-template-columns: 1fr auto; max-width: 420px; }
+.vuelto { font-size: 18px; margin: 0 0 12px; }
+.vuelto strong { font-size: 24px; }
+.venta-completada { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: #eaf6ee; border-left: 6px solid var(--verde);
+    padding: 16px 18px; border-radius: var(--radio); margin-top: 16px; }
+.venta-completada strong { font-size: 22px; color: var(--verde); }
+.filtros { flex-wrap: wrap; }
+.filtros select, .filtros input { max-width: 200px; }
+label.mini { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); }
+label.mini input { padding: 8px; border: 1px solid var(--linea); border-radius: var(--radio); }
+.resumen-ventas { display: flex; gap: 16px; align-items: baseline; margin-bottom: 10px; color: var(--suave); }
+.resumen-ventas strong { font-size: 20px; color: var(--carbon); }
+.plazo { font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 3px; }
+.plazo-EN_PLAZO { background: #fff3c4; color: #6b5200; }
+.plazo-PLAZO_VENCIDO { background: var(--fondo); color: var(--acero); }
+.plazo-ANULADA { background: #fbeae8; color: var(--rojo); }
+.arqueo-FALTANTE { color: var(--rojo); font-weight: 700; }
+.arqueo-SOBRANTE { color: #8a6d00; font-weight: 700; }
+.arqueo-CUADRA { color: var(--verde); font-weight: 700; }
+.ticket-impreso .pequeno { font-size: 10px; }
+/* ---------- SUNAT (Sprint 5) ---------- */
+.sunat { font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; border-radius: 3px; white-space: nowrap; }
+.sunat-ACEPTADO { background: #eaf6ee; color: var(--verde); }
+.sunat-PENDIENTE_ENVIO { background: #fff3c4; color: #6b5200; }
+.sunat-RECHAZADO { background: #fbeae8; color: var(--rojo); }
+td.detalle-sunat { white-space: normal; max-width: 280px; font-size: 13px; color: var(--suave); }
+.alerta-ok { background: #eaf6ee; color: var(--verde); border-left: 4px solid var(--verde); }
+
+/* ---------- Devoluciones y Finanzas (Sprint 6) ---------- */
+.plazo-DEVUELTA { background: #eef0ff; color: #3b44a8; }
+.plazo-DEVUELTA_PARCIAL { background: #f3eaff; color: #6a2fa0; }
+.pestanas { display: flex; gap: 4px; border-bottom: 2px solid var(--linea); margin-bottom: 16px; }
+.pestana { background: none; border: 0; padding: 9px 14px; font-weight: 600; color: var(--suave); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+.pestana.activa { color: var(--carbon); border-bottom-color: var(--amarillo); }
+.estado-resultados { max-width: 520px; }
+.estado-resultados .subtotal { font-weight: 700; color: var(--carbon); border-top: 1px solid var(--linea); padding-top: 4px; }
+.estado-resultados dd.negativo-num { color: var(--rojo); }
+.tabla-ticket input.cant-dev { width: 64px; }
+tfoot th { background: #fafbfb; }

@@ -1,0 +1,8 @@
+# Saltos de línea: Git guarda LF y cada sistema usa los suyos al trabajar.
+* text=auto
+
+# Scripts que deben conservar su formato en cualquier sistema
+mvnw     text eol=lf
+*.sh     text eol=lf
+*.cmd    text eol=crlf
+*.bat    text eol=crlf

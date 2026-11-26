@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FERRECORP · Panel</title>
+    <link rel="stylesheet" href="/css/estilos.css">
+</head>
+<body>
+<div class="panel">
+    <header class="barra">
+        <div class="marca"><span class="marca-icono">F</span> FERRECORP</div>
+        <div class="usuario">
+            <span id="usr-nombre"></span>
+            <span id="usr-rol" class="insignia"></span>
+            <span id="usr-sede" class="sede"></span>
+            <button id="btn-salir" class="btn btn-texto" type="button">Cerrar sesión</button>
+        </div>
+    </header>
+    <div class="franja"></div>
+
+    <div class="cuerpo">
+        <!-- RF02 / RNF05: el menú se arma según el rol -->
+        <nav id="menu" class="menu" aria-label="Menú principal"></nav>
+
+        <main class="contenido">
+            <!-- ===== Empleados (Encargado) ===== -->
+            <section id="vista-empleados" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Empleados</h2>
+                        <p>Registre, busque y dé de baja a los empleados.</p>
+                    </div>
+                    <button id="btn-nuevo-empleado" class="btn btn-primario" type="button">+ Registrar empleado</button>
+                </div>
+                <form id="form-buscar" class="buscador" role="search">
+                    <input id="buscar-nombre" type="search" placeholder="Buscar por nombre" aria-label="Buscar por nombre">
+                    <button class="btn" type="submit">Buscar</button>
+                </form>
+                <div class="tabla-caja">
+                    <table>
+                        <thead>
+                        <tr><th>Nombres</th><th>Usuario</th><th>Rol</th><th>Sede</th><th>Estado</th><th></th></tr>
+                        </thead>
+                        <tbody id="tabla-empleados"></tbody>
+                    </table>
+                    <div id="empleados-vacio" class="vacio" hidden></div>
+                </div>
+            </section>
+
+            <!-- ===== Sedes (Encargado) ===== -->
+            <section id="vista-sedes" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Sedes</h2>
+                        <p>Locales del negocio. Cada sede tendrá su propio stock y sus cajas.</p>
+                    </div>
+                    <button id="btn-nueva-sede" class="btn btn-primario" type="button">+ Registrar sede</button>
+                </div>
+                <div class="tabla-caja">
+                    <table>
+                        <thead><tr><th>Nombre</th><th>Dirección</th><th>Cód. establecimiento</th><th>Estado</th></tr></thead>
+                        <tbody id="tabla-sedes"></tbody>
+                    </table>
+                    <div id="sedes-vacio" class="vacio" hidden>No hay sedes registradas.</div>
+                </div>
+            </section>
+
+            <!-- ===== Productos (CU11–CU14) ===== -->
+            <section id="vista-productos" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Productos</h2>
+                        <p>Catálogo común a todas las sedes. El stock mostrado es el de la sede elegida.</p>
+                    </div>
+                    <button id="btn-nuevo-producto" class="btn btn-primario" type="button">+ Registrar producto</button>
+                </div>
+                <form id="form-buscar-producto" class="buscador" role="search">
+                    <select class="sel-sede" aria-label="Sede"></select>
+                    <input id="buscar-producto" type="search" placeholder="Buscar por nombre o código" aria-label="Buscar producto">
+                    <label class="check"><input id="solo-bajo" type="checkbox"> Solo stock bajo</label>
+                    <button class="btn" type="submit">Buscar</button>
+                </form>
+                <div class="tabla-caja">
+                    <table>
+                        <thead>
+                        <tr><th>Código</th><th>Nombre</th><th class="num">Precio</th><th class="num">Mayorista</th>
+                            <th class="num">Stock</th><th class="num">Mín.</th><th></th></tr>
+                        </thead>
+                        <tbody id="tabla-productos"></tbody>
+                    </table>
+                    <div id="productos-vacio" class="vacio" hidden></div>
+                </div>
+            </section>
+
+            <!-- ===== Ingreso de mercadería (CU26) ===== -->
+            <section id="vista-ingresos" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Ingreso de mercadería</h2>
+                        <p>Suma el stock de la sede y recalcula el costo promedio.</p>
+                    </div>
+                </div>
+                <form id="form-ingreso" class="tarjeta form-rejilla" novalidate>
+                    <div id="ing-alerta" class="alerta alerta-error" role="alert" hidden></div>
+                    <div class="campo"><label>Sede</label><select class="sel-sede" name="sedeId"></select></div>
+                    <div class="campo"><label for="ing-producto">Producto</label><select id="ing-producto" name="productoId" required></select></div>
+                    <div class="campo"><label for="ing-proveedor">Proveedor</label><select id="ing-proveedor" name="proveedorId" required></select></div>
+                    <div class="campo"><label for="ing-cantidad">Cantidad</label><input id="ing-cantidad" name="cantidad" type="number" min="1" step="1" required></div>
+                    <div class="campo"><label for="ing-costo">Costo unitario (S/)</label><input id="ing-costo" name="costoUnitario" type="number" min="0.0001" step="0.0001" required>
+                        <span class="ayuda">Lo pagado al proveedor por unidad.</span></div>
+                    <div class="campo"><label for="ing-fecha">Fecha del ingreso</label><input id="ing-fecha" name="fechaIngreso" type="date" required></div>
+                    <div class="campo"><label for="ing-vence">Fecha de vencimiento <span class="ayuda">(opcional)</span></label><input id="ing-vence" name="fechaVencimiento" type="date"></div>
+
+                    <div id="ing-simulacion" class="simulacion" hidden>
+                        <div><span class="ayuda">Stock</span><strong id="sim-stock"></strong></div>
+                        <div><span class="ayuda">Costo promedio</span><strong id="sim-costo"></strong></div>
+                        <div><span class="ayuda">Precio actual</span><strong id="sim-precio"></strong></div>
+                        <div><span class="ayuda">PVP sugerido</span><strong id="sim-pvp" class="resalte"></strong></div>
+                        <label class="check ancho"><input id="ing-actualizar" type="checkbox"> Actualizar el precio de venta a S/
+                            <input id="ing-nuevo-precio" type="number" min="0.01" step="0.01" class="precio-inline"></label>
+                        <p id="sim-avisos" class="alerta alerta-error ancho" hidden></p>
+                    </div>
+                    <div class="acciones ancho">
+                        <button class="btn btn-primario" type="submit">Registrar ingreso</button>
+                    </div>
+                </form>
+
+                <h3 class="subtitulo">Últimos ingresos de la sede</h3>
+                <div class="tabla-caja">
+                    <table>
+                        <thead><tr><th>Fecha</th><th>Producto</th><th>Proveedor</th><th class="num">Cantidad</th>
+                            <th class="num">Costo unit.</th><th>Vence</th></tr></thead>
+                        <tbody id="tabla-ingresos"></tbody>
+                    </table>
+                    <div id="ingresos-vacio" class="vacio" hidden>No hay ingresos registrados en esta sede.</div>
+                </div>
+            </section>
+
+            <!-- ===== Proveedores ===== -->
+            <section id="vista-proveedores" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Proveedores</h2>
+                        <p>Comunes a todas las sedes.</p>
+                    </div>
+                    <button id="btn-nuevo-proveedor" class="btn btn-primario" type="button">+ Registrar proveedor</button>
+                </div>
+                <div class="tabla-caja">
+                    <table>
+                        <thead><tr><th>Nombre</th><th>RUC</th><th>Teléfono</th><th>Estado</th><th></th></tr></thead>
+                        <tbody id="tabla-proveedores"></tbody>
+                    </table>
+                    <div id="proveedores-vacio" class="vacio" hidden>No hay proveedores registrados.</div>
+                </div>
+            </section>
+
+            <!-- ===== Clientes (Encargado, CU28) ===== -->
+            <section id="vista-clientes" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Clientes</h2>
+                        <p>Personas (DNI) y empresas (RUC) registradas.</p>
+                    </div>
+                    <button id="btn-nuevo-cliente" class="btn btn-primario" type="button">+ Registrar cliente</button>
+                </div>
+                <form id="form-buscar-cliente" class="buscador" role="search">
+                    <input id="buscar-cliente" type="search" placeholder="Buscar por nombre o número de documento" aria-label="Buscar cliente">
+                    <button class="btn" type="submit">Buscar</button>
+                </form>
+                <div class="tabla-caja">
+                    <table>
+                        <thead><tr><th>Tipo</th><th>Documento</th><th>Nombre o razón social</th><th>Origen</th></tr></thead>
+                        <tbody id="tabla-clientes"></tbody>
+                    </table>
+                    <div id="clientes-vacio" class="vacio" hidden></div>
+                </div>
+            </section>
+
+            <!-- ===== Nuevo ticket (Vendedor, CU02–CU04) ===== -->
+            <section id="vista-nuevo-ticket" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Nuevo ticket de pedido</h2>
+                        <p>Busque los productos, identifique al cliente y confirme. El cobro se hace en caja.</p>
+                    </div>
+                </div>
+                <div class="ticket-rejilla">
+                    <div>
+                        <form id="form-buscar-venta" class="buscador" role="search">
+                            <input id="buscar-venta" type="search" placeholder="Nombre o código del producto" aria-label="Buscar producto">
+                            <button class="btn" type="submit">Buscar</button>
+                        </form>
+                        <div class="tabla-caja">
+                            <table>
+                                <thead><tr><th>Código</th><th>Producto</th><th class="num">Precio</th><th class="num">Stock</th><th></th></tr></thead>
+                                <tbody id="tabla-venta-productos"></tbody>
+                            </table>
+                            <div id="venta-productos-vacio" class="vacio" hidden></div>
+                        </div>
+                    </div>
+
+                    <div class="tarjeta ticket-armado">
+                        <h3>Ticket</h3>
+                        <div id="tk-alerta" class="alerta alerta-error" role="alert" hidden></div>
+                        <table class="tabla-ticket">
+                            <thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">P. unit.</th><th class="num">Importe</th><th></th></tr></thead>
+                            <tbody id="tabla-ticket"></tbody>
+                        </table>
+                        <div id="tk-vacio" class="vacio">Agregue productos desde el buscador.</div>
+                        <dl class="totales">
+                            <dt>Subtotal</dt><dd id="tk-subtotal">S/ 0.00</dd>
+                            <dt>IGV (18 %)</dt><dd id="tk-igv">S/ 0.00</dd>
+                            <dt class="total">Total</dt><dd id="tk-total" class="total">S/ 0.00</dd>
+                        </dl>
+
+                        <fieldset class="grupo">
+                            <legend>Comprobante</legend>
+                            <label class="check"><input type="radio" name="tk-comprobante" value="BOLETA" checked> Boleta</label>
+                            <label class="check"><input type="radio" name="tk-comprobante" value="FACTURA"> Factura</label>
+                        </fieldset>
+
+                        <fieldset class="grupo">
+                            <legend>Cliente</legend>
+                            <div id="tk-cliente-elegido" class="cliente-elegido" hidden>
+                                <span id="tk-cliente-texto"></span>
+                                <button id="tk-cliente-quitar" class="btn-mini" type="button">Quitar</button>
+                            </div>
+                            <div id="tk-cliente-buscar">
+                                <div class="buscador">
+                                    <input id="tk-cliente-q" type="search" placeholder="DNI, RUC o nombre" aria-label="Buscar cliente">
+                                    <button id="tk-cliente-btn" class="btn" type="button">Buscar</button>
+                                </div>
+                                <ul id="tk-cliente-resultados" class="lista-clientes"></ul>
+                                <button id="tk-cliente-nuevo" class="btn-mini" type="button">+ Registrar cliente nuevo</button>
+                            </div>
+                            <p id="tk-regla" class="ayuda"></p>
+                        </fieldset>
+
+                        <div class="acciones-ticket">
+                            <button id="tk-cancelar" class="btn btn-texto" type="button">Cancelar ticket</button>
+                            <button id="tk-confirmar" class="btn btn-primario" type="button" disabled>Confirmar ticket</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Mis tickets de hoy (Vendedor, PS3-8) ===== -->
+            <section id="vista-mis-tickets" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Mis tickets de hoy</h2>
+                        <p>Puede reimprimir un ticket si el cliente lo perdió.</p>
+                    </div>
+                </div>
+                <div class="tabla-caja">
+                    <table>
+                        <thead><tr><th>Número</th><th>Hora</th><th>Comprobante</th><th>Cliente</th><th class="num">Total</th><th>Estado</th><th></th></tr></thead>
+                        <tbody id="tabla-mis-tickets"></tbody>
+                    </table>
+                    <div id="mis-tickets-vacio" class="vacio" hidden>Todavía no generó tickets hoy.</div>
+                </div>
+            </section>
+
+            <!-- ===== Cajas (Encargado, C09) ===== -->
+            <section id="vista-cajas" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Cajas</h2>
+                        <p>Puntos de cobro de cada sede. Un cajero por caja a la vez.</p>
+                    </div>
+                </div>
+                <form id="form-caja" class="buscador" novalidate>
+                    <select id="caja-sede" class="sel-sede-caja" aria-label="Sede"></select>
+                    <input id="caja-nombre" maxlength="50" placeholder="Nombre de la caja, ej. Caja 1" aria-label="Nombre de la caja">
+                    <button class="btn btn-primario" type="submit">+ Registrar caja</button>
+                </form>
+                <div class="tabla-caja">
+                    <table>
+                        <thead><tr><th>Sede</th><th>Caja</th><th>Estado</th><th>En uso por</th><th></th></tr></thead>
+                        <tbody id="tabla-cajas"></tbody>
+                    </table>
+                    <div id="cajas-vacio" class="vacio" hidden>No hay cajas registradas.</div>
+                </div>
+            </section>
+
+            <!-- ===== Ventas (Encargado, CU15–CU16, C14) ===== -->
+            <section id="vista-ventas" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Registro de ventas</h2>
+                        <p>Ventas cobradas, con el tiempo que queda del plazo de devolución.</p>
+                    </div>
+                </div>
+                <form id="form-ventas" class="buscador filtros" role="search">
+                    <label class="mini">Desde <input id="v-desde" type="date"></label>
+                    <label class="mini">Hasta <input id="v-hasta" type="date"></label>
+                    <select id="v-sede" aria-label="Sede"></select>
+                    <select id="v-vendedor" aria-label="Vendedor"></select>
+                    <select id="v-producto" aria-label="Producto"></select>
+                    <input id="v-cliente" type="search" placeholder="Cliente o documento" aria-label="Cliente">
+                    <button class="btn" type="submit">Filtrar</button>
+                </form>
+                <div class="resumen-ventas"><span id="v-cantidad"></span><strong id="v-total"></strong></div>
+                <div class="tabla-caja">
+                    <table>
+                        <thead><tr><th>Comprobante</th><th>Fecha</th><th>Cliente</th><th>Vendedor</th><th>Cajero</th>
+                            <th>Pago</th><th class="num">Total</th><th>Plazo de devolución</th><th></th></tr></thead>
+                        <tbody id="tabla-ventas"></tbody>
+                    </table>
+                    <div id="ventas-vacio" class="vacio" hidden></div>
+                </div>
+            </section>
+
+            <!-- ===== Finanzas (Encargado, RF32, D4, C15, C17) ===== -->
+            <section id="vista-finanzas" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Finanzas</h2>
+                        <p>Ganancia del periodo, gastos y reporte mensual para el contador. Montos sin IGV salvo los gastos.</p>
+                    </div>
+                </div>
+                <div class="pestanas" role="tablist">
+                    <button type="button" class="pestana activa" data-pestana="fin-resumen">Resumen</button>
+                    <button type="button" class="pestana" data-pestana="fin-gastos">Gastos</button>
+                    <button type="button" class="pestana" data-pestana="fin-reporte">Reporte mensual</button>
+                </div>
+
+                <div id="fin-resumen" class="pestana-cuerpo">
+                    <form id="form-resumen" class="buscador filtros">
+                        <label class="mini">Desde <input id="fr-desde" type="date"></label>
+                        <label class="mini">Hasta <input id="fr-hasta" type="date"></label>
+                        <select class="fin-sede" aria-label="Sede"></select>
+                        <button class="btn" type="submit">Calcular</button>
+                    </form>
+                    <div class="tarjeta">
+                        <dl class="totales estado-resultados">
+                            <dt>Ventas sin IGV (<span id="fr-ventas">0</span> ventas)</dt><dd id="fr-ingresos"></dd>
+                            <dt>− Devoluciones sin IGV</dt><dd id="fr-devoluciones"></dd>
+                            <dt>− Costo de lo vendido</dt><dd id="fr-costo"></dd>
+                            <dt class="subtotal">= Margen bruto</dt><dd id="fr-margen" class="subtotal"></dd>
+                            <dt>− Sueldos</dt><dd id="fr-SUELDOS"></dd>
+                            <dt>− Servicios básicos</dt><dd id="fr-SERVICIOS_BASICOS"></dd>
+                            <dt>− Alquiler</dt><dd id="fr-ALQUILER"></dd>
+                            <dt>− Otros gastos</dt><dd id="fr-OTROS"></dd>
+                            <dt class="total">= Ganancia</dt><dd id="fr-ganancia" class="total"></dd>
+                        </dl>
+                        <p id="fr-plazo" class="alerta alerta-info" hidden></p>
+                    </div>
+                </div>
+
+                <div id="fin-gastos" class="pestana-cuerpo" hidden>
+                    <form id="form-buscar-gastos" class="buscador filtros">
+                        <label class="mini">Desde <input id="fg-desde" type="date"></label>
+                        <label class="mini">Hasta <input id="fg-hasta" type="date"></label>
+                        <select class="fin-sede" aria-label="Sede"></select>
+                        <select id="fg-categoria" aria-label="Categoría">
+                            <option value="">Todas las categorías</option>
+                            <option value="SUELDOS">Sueldos</option>
+                            <option value="SERVICIOS_BASICOS">Servicios básicos</option>
+                            <option value="ALQUILER">Alquiler</option>
+                            <option value="OTROS">Otros</option>
+                        </select>
+                        <button class="btn" type="submit">Filtrar</button>
+                        <button id="btn-nuevo-gasto" class="btn btn-primario" type="button">+ Registrar gasto</button>
+                    </form>
+                    <div class="tabla-caja">
+                        <table>
+                            <thead><tr><th>Fecha</th><th>Sede</th><th>Categoría</th><th>Descripción</th><th class="num">Monto</th><th>Estado</th><th></th></tr></thead>
+                            <tbody id="tabla-gastos"></tbody>
+                        </table>
+                        <div id="gastos-vacio" class="vacio" hidden>No hay gastos en estas fechas.</div>
+                    </div>
+                </div>
+
+                <div id="fin-reporte" class="pestana-cuerpo" hidden>
+                    <form id="form-reporte" class="buscador filtros">
+                        <label class="mini">Mes <input id="rp-mes" type="month"></label>
+                        <select class="fin-sede" aria-label="Sede"></select>
+                        <button class="btn" type="submit">Ver</button>
+                        <button id="btn-csv" class="btn btn-primario" type="button">Descargar CSV</button>
+                    </form>
+                    <div class="tabla-caja">
+                        <table>
+                            <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>Cliente</th><th class="num">Op. gravada</th>
+                                <th class="num">IGV</th><th class="num">Total</th><th>Estado</th><th>SUNAT</th></tr></thead>
+                            <tbody id="tabla-reporte"></tbody>
+                            <tfoot><tr><th colspan="4">Total del mes</th><th id="rp-gravada" class="num"></th><th id="rp-igv" class="num"></th>
+                                <th id="rp-total" class="num"></th><th colspan="2"></th></tr></tfoot>
+                        </table>
+                        <div id="reporte-vacio" class="vacio" hidden>No hay comprobantes en ese mes.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Comprobantes ante SUNAT (Encargado, HU5.7) ===== -->
+            <section id="vista-comprobantes" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Comprobantes electrónicos</h2>
+                        <p>Boletas, facturas y notas de crédito con su estado ante SUNAT.</p>
+                    </div>
+                </div>
+                <p id="cp-facturador" class="alerta alerta-info" hidden>
+                    El facturador electrónico no está configurado (variables NUBEFACT_RUTA y NUBEFACT_TOKEN):
+                    los comprobantes quedan «Pendiente de envío» y se enviarán solos cuando se configure.
+                </p>
+                <form id="form-comprobantes" class="buscador">
+                    <select id="cp-estado" aria-label="Estado SUNAT">
+                        <option value="">Todos los estados</option>
+                        <option value="PENDIENTE_ENVIO">Pendiente de envío</option>
+                        <option value="ACEPTADO">Aceptado</option>
+                        <option value="RECHAZADO">Rechazado</option>
+                    </select>
+                    <button class="btn" type="submit">Filtrar</button>
+                </form>
+                <div class="tabla-caja">
+                    <table>
+                        <thead><tr><th>Tipo</th><th>Número</th><th>Fecha</th><th>Cliente</th><th class="num">Total</th>
+                            <th>SUNAT</th><th>Detalle</th><th class="num">Intentos</th><th></th></tr></thead>
+                        <tbody id="tabla-comprobantes"></tbody>
+                    </table>
+                    <div id="comprobantes-vacio" class="vacio" hidden>No hay comprobantes.</div>
+                </div>
+            </section>
+
+            <!-- ===== Mi caja (Cajero, CU21, CU22, C08, C10) ===== -->
+            <section id="vista-mi-caja" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Mi caja</h2>
+                        <p>Abra su caja para empezar a cobrar.</p>
+                    </div>
+                </div>
+                <form id="form-apertura" class="tarjeta form-rejilla" novalidate hidden>
+                    <div id="ap-alerta" class="alerta alerta-error" role="alert" hidden></div>
+                    <div class="campo"><label for="ap-caja">Caja</label><select id="ap-caja" name="cajaId" required></select></div>
+                    <div class="campo"><label for="ap-monto">Monto inicial (S/)</label>
+                        <input id="ap-monto" name="montoInicial" type="number" min="0" step="0.01" required>
+                        <span id="ap-ayuda" class="ayuda"></span></div>
+                    <div class="acciones ancho"><button class="btn btn-primario" type="submit">Abrir caja</button></div>
+                </form>
+                <div id="mc-sesion" class="tarjeta" hidden>
+                    <div class="sesion-cabecera">
+                        <div><h3 id="mc-caja"></h3><span id="mc-estado" class="estado"></span></div>
+                        <div class="sesion-acciones">
+                            <button id="mc-pausar" class="btn" type="button">Pausar</button>
+                            <button id="mc-reanudar" class="btn btn-primario" type="button">Reanudar</button>
+                            <button id="mc-cerrar" class="btn btn-peligro" type="button">Cerrar caja</button>
+                        </div>
+                    </div>
+                    <p id="mc-pausa" class="alerta alerta-info" hidden></p>
+                    <dl class="totales cuatro">
+                        <dt>Apertura</dt><dd id="mc-apertura"></dd>
+                        <dt>Monto inicial</dt><dd id="mc-inicial"></dd>
+                        <dt>Ventas</dt><dd id="mc-ventas"></dd>
+                        <dt>Efectivo</dt><dd id="mc-efectivo"></dd>
+                        <dt>Yape</dt><dd id="mc-yape"></dd>
+                        <dt>Tarjeta</dt><dd id="mc-tarjeta"></dd>
+                        <dt class="total">Efectivo esperado en caja</dt><dd id="mc-esperado" class="total"></dd>
+                    </dl>
+                </div>
+                <div id="mc-cierre" class="tarjeta" hidden></div>
+            </section>
+
+            <!-- ===== Cobrar (Cajero, CU20, CU07, CU08, CU23) ===== -->
+            <section id="vista-cobrar" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Cobrar ticket</h2>
+                        <p>Ingrese el número del ticket. Para los de hoy basta el correlativo (ej. 7).</p>
+                    </div>
+                </div>
+                <form id="form-buscar-ticket" class="buscador" role="search">
+                    <input id="cb-numero" placeholder="T-20261126-0007 o 7" aria-label="Número de ticket" autocomplete="off">
+                    <button class="btn" type="submit">Buscar</button>
+                </form>
+                <div id="cb-alerta" class="alerta alerta-error" role="alert" hidden></div>
+                <div id="cb-ticket" class="ticket-rejilla" hidden>
+                    <div class="tarjeta">
+                        <h3 id="cb-titulo"></h3>
+                        <p id="cb-info" class="ayuda"></p>
+                        <table class="tabla-ticket">
+                            <thead><tr><th>Código</th><th>Producto</th><th class="num">Cant.</th><th class="num">P. unit.</th><th class="num">Importe</th></tr></thead>
+                            <tbody id="cb-lineas"></tbody>
+                        </table>
+                        <dl class="totales">
+                            <dt>Subtotal</dt><dd id="cb-subtotal"></dd>
+                            <dt>IGV (18 %)</dt><dd id="cb-igv"></dd>
+                            <dt class="total">Total</dt><dd id="cb-total" class="total"></dd>
+                        </dl>
+                    </div>
+                    <div id="cb-pago" class="tarjeta">
+                        <h3>Pago</h3>
+                        <fieldset class="grupo">
+                            <legend>Método</legend>
+                            <label class="check"><input type="radio" name="cb-metodo" value="EFECTIVO" checked> Efectivo</label>
+                            <label class="check"><input type="radio" name="cb-metodo" value="YAPE"> Yape</label>
+                            <label class="check"><input type="radio" name="cb-metodo" value="TARJETA"> Tarjeta</label>
+                        </fieldset>
+                        <div id="cb-efectivo">
+                            <div class="campo"><label for="cb-recibido">Monto recibido (S/)</label><input id="cb-recibido" type="number" min="0" step="0.10"></div>
+                            <p class="vuelto">Vuelto: <strong id="cb-vuelto">S/ 0.00</strong></p>
+                        </div>
+                        <div id="cb-tarjeta" hidden>
+                            <label class="check"><input type="radio" name="cb-tipo-tarjeta" value="DEBITO" checked> Débito</label>
+                            <label class="check"><input type="radio" name="cb-tipo-tarjeta" value="CREDITO"> Crédito</label>
+                        </div>
+                        <div id="cb-operacion" class="campo" hidden>
+                            <label for="cb-num-op">Número de operación</label><input id="cb-num-op" maxlength="30" autocomplete="off">
+                            <span id="cb-op-ayuda" class="ayuda"></span>
+                        </div>
+                        <div class="acciones-ticket">
+                            <button id="cb-anular" class="btn btn-texto" type="button">Anular ticket</button>
+                            <button id="cb-cobrar" class="btn btn-primario" type="button">Cobrar</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="cb-completada" class="venta-completada" hidden>
+                    <strong>✔ Venta completada</strong>
+                    <span id="cb-completada-texto"></span>
+                    <button id="cb-reimprimir" class="btn" type="button">Ver comprobante</button>
+                </div>
+            </section>
+
+            <!-- ===== Vendedor / Cajero: módulos de próximos sprints ===== -->
+            <section id="vista-proximo" hidden>
+                <div class="encabezado"><div><h2 id="proximo-titulo"></h2></div></div>
+                <div class="tarjeta">
+                    <h3>Módulo en construcción</h3>
+                    <p id="proximo-texto"></p>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<!-- CU17: registrar empleado -->
+<dialog id="dlg-empleado">
+    <form id="form-empleado" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Registrar empleado</h3></div>
+        <div class="dlg-cuerpo">
+            <div id="emp-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <div class="campo"><label for="emp-nombres">Nombres</label><input id="emp-nombres" name="nombres" maxlength="120" required></div>
+            <div class="campo">
+                <label for="emp-usuario">Usuario</label><input id="emp-usuario" name="usuario" maxlength="50" autocomplete="off" required>
+                <span class="ayuda">Letras, números, punto, guion y guion bajo.</span>
+            </div>
+            <div class="campo">
+                <label for="emp-password">Contraseña</label><input id="emp-password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+                <span class="ayuda">Mínimo 8 caracteres.</span>
+            </div>
+            <div class="campo">
+                <label for="emp-rol">Rol</label>
+                <select id="emp-rol" name="rol" required>
+                    <option value="">Seleccione…</option>
+                    <option value="VENDEDOR">Vendedor</option>
+                    <option value="CAJERO">Cajero</option>
+                    <option value="ENCARGADO">Encargado</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="emp-sede">Sede</label>
+                <select id="emp-sede" name="sedeId"></select>
+            </div>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Registrar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- CU19: confirmar baja -->
+<dialog id="dlg-baja">
+    <div class="dlg-cabecera"><h3>Dar de baja</h3></div>
+    <div class="dlg-cuerpo"><p id="baja-texto"></p></div>
+    <div class="dlg-pie">
+        <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+        <button id="btn-confirmar-baja" class="btn btn-peligro" type="button">Sí, dar de baja</button>
+    </div>
+</dialog>
+
+<!-- C09: registrar sede -->
+<dialog id="dlg-sede">
+    <form id="form-sede" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Registrar sede</h3></div>
+        <div class="dlg-cuerpo">
+            <div id="sede-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <div class="campo"><label for="sede-nombre">Nombre</label><input id="sede-nombre" name="nombre" maxlength="100" required></div>
+            <div class="campo"><label for="sede-direccion">Dirección</label><input id="sede-direccion" name="direccion" maxlength="200" required></div>
+            <div class="campo">
+                <label for="sede-codigo">Código de establecimiento (SUNAT)</label>
+                <input id="sede-codigo" name="codigoEstablecimiento" maxlength="4" inputmode="numeric" placeholder="0000" required>
+                <span class="ayuda">Código anexo de 4 dígitos que figura en la ficha RUC.</span>
+            </div>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Registrar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- CU11 / CU13: registrar o editar producto -->
+<dialog id="dlg-producto" class="dlg-ancho">
+    <form id="form-producto" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3 id="prod-titulo">Registrar producto</h3></div>
+        <div class="dlg-cuerpo form-rejilla">
+            <div id="prod-alerta" class="alerta alerta-error ancho" role="alert" hidden></div>
+            <div class="campo ancho"><label for="prod-nombre">Nombre</label><input id="prod-nombre" name="nombre" maxlength="150" required></div>
+            <div class="campo ancho"><label for="prod-desc">Descripción <span class="ayuda">(opcional)</span></label><input id="prod-desc" name="descripcion" maxlength="500"></div>
+            <div class="campo"><label for="prod-margen">% de utilidad</label><input id="prod-margen" name="margenUtilidad" type="number" min="0" max="999.99" step="0.01" required></div>
+            <div class="campo"><label for="prod-precio">Precio de venta S/ <span class="ayuda">(con IGV, opcional)</span></label><input id="prod-precio" name="precioVenta" type="number" min="0.01" step="0.01">
+                <span class="ayuda">Si lo deja vacío, lo fija en el primer ingreso.</span></div>
+            <div class="campo"><label for="prod-may">Precio mayorista S/ <span class="ayuda">(opcional)</span></label><input id="prod-may" name="precioMayorista" type="number" min="0.01" step="0.01"></div>
+            <div class="campo"><label for="prod-cant-may">Desde (unidades)</label><input id="prod-cant-may" name="cantidadMinMayorista" type="number" min="2" step="1"></div>
+            <div class="campo"><label for="prod-min">Stock mínimo</label><input id="prod-min" name="stockMinimo" type="number" min="0" step="1" required>
+                <span class="ayuda">Con este stock o menos, el producto se marca en rojo.</span></div>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Guardar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- C18: ajuste de inventario -->
+<dialog id="dlg-ajuste">
+    <form id="form-ajuste" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Ajustar stock</h3><p id="aj-producto" class="ayuda"></p></div>
+        <div class="dlg-cuerpo">
+            <div id="aj-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <div class="campo"><label for="aj-cantidad">Cantidad</label><input id="aj-cantidad" name="cantidad" type="number" step="1" required>
+                <span class="ayuda">Positiva para sumar, negativa para restar. Ej.: −2 por rotura.</span></div>
+            <div class="campo"><label for="aj-motivo">Motivo</label>
+                <select id="aj-motivo" name="motivo" required>
+                    <option value="">Seleccione…</option>
+                    <option value="CONTEO_FISICO">Conteo físico</option>
+                    <option value="MERMA">Merma</option>
+                    <option value="ROTURA">Rotura</option>
+                    <option value="ROBO">Robo</option>
+                    <option value="OTRO">Otro</option>
+                </select></div>
+            <div class="campo"><label for="aj-obs">Observación <span class="ayuda">(opcional)</span></label><input id="aj-obs" name="observacion" maxlength="200"></div>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Registrar ajuste</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- HU2.10: kardex -->
+<dialog id="dlg-kardex" class="dlg-ancho">
+    <div class="dlg-cabecera"><h3>Kardex</h3><p id="kx-producto" class="ayuda"></p></div>
+    <div class="dlg-cuerpo">
+        <div class="tabla-caja">
+            <table>
+                <thead><tr><th>Fecha</th><th>Tipo</th><th class="num">Cantidad</th><th class="num">Stock</th>
+                    <th class="num">Costo</th><th>Motivo</th><th>Usuario</th></tr></thead>
+                <tbody id="tabla-kardex"></tbody>
+            </table>
+            <div id="kardex-vacio" class="vacio" hidden>Sin movimientos en esta sede.</div>
+        </div>
+    </div>
+    <div class="dlg-pie"><button class="btn" type="button" data-cerrar>Cerrar</button></div>
+</dialog>
+
+<!-- Proveedor -->
+<dialog id="dlg-proveedor">
+    <form id="form-proveedor" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Registrar proveedor</h3></div>
+        <div class="dlg-cuerpo">
+            <div id="prov-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <div class="campo"><label for="prov-nombre">Nombre o razón social</label><input id="prov-nombre" name="nombre" maxlength="150" required></div>
+            <div class="campo"><label for="prov-ruc">RUC <span class="ayuda">(opcional)</span></label><input id="prov-ruc" name="ruc" maxlength="11" inputmode="numeric"></div>
+            <div class="campo"><label for="prov-tel">Teléfono <span class="ayuda">(opcional)</span></label><input id="prov-tel" name="telefono" maxlength="20"></div>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Registrar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Confirmación genérica (baja de producto o proveedor, nombre similar) -->
+<dialog id="dlg-confirmar">
+    <div class="dlg-cabecera"><h3 id="conf-titulo">Confirmar</h3></div>
+    <div class="dlg-cuerpo"><p id="conf-texto"></p></div>
+    <div class="dlg-pie">
+        <button id="conf-no" class="btn btn-texto" type="button">Cancelar</button>
+        <button id="conf-si" class="btn btn-primario" type="button">Confirmar</button>
+    </div>
+</dialog>
+
+<!-- CU27: registrar cliente -->
+<dialog id="dlg-cliente">
+    <form id="form-cliente" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Registrar cliente</h3></div>
+        <div class="dlg-cuerpo">
+            <div id="cli-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <div class="campo">
+                <label for="cli-tipo">Tipo de documento</label>
+                <select id="cli-tipo" name="tipoDocumento" required>
+                    <option value="DNI">DNI (persona)</option>
+                    <option value="RUC">RUC (empresa)</option>
+                </select>
+            </div>
+            <div class="campo"><label for="cli-numero">Número</label><input id="cli-numero" name="numeroDocumento" maxlength="11" inputmode="numeric" required></div>
+            <div class="campo"><label for="cli-nombre">Nombre o razón social</label><input id="cli-nombre" name="nombreRazonSocial" maxlength="200" required></div>
+            <div class="campo"><label for="cli-direccion">Dirección fiscal <span class="ayuda">(obligatoria para factura)</span></label><input id="cli-direccion" name="direccion" maxlength="250"></div>
+            <p id="cli-origen" class="ayuda">Registro manual: la consulta a RENIEC o SUNAT no devolvió datos.</p>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Registrar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- CU02 paso 8 / PS3-7: ticket listo para imprimir -->
+<dialog id="dlg-ticket">
+    <div class="dlg-cuerpo">
+        <div id="ticket-impreso" class="ticket-impreso"></div>
+    </div>
+    <div class="dlg-pie">
+        <button class="btn btn-texto" type="button" data-cerrar>Cerrar</button>
+        <button id="btn-imprimir" class="btn btn-primario" type="button">Imprimir</button>
+    </div>
+</dialog>
+
+<!-- PS5-4: completar la dirección fiscal para facturar -->
+<dialog id="dlg-direccion">
+    <form id="form-direccion" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Dirección fiscal</h3><p id="dir-cliente" class="ayuda"></p></div>
+        <div class="dlg-cuerpo">
+            <div id="dir-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <div class="campo"><label for="dir-texto">Dirección</label><input id="dir-texto" name="direccion" maxlength="250" required></div>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Guardar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- CU24: anular venta -->
+<dialog id="dlg-anular-venta">
+    <form id="form-anular-venta" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Anular venta</h3><p id="anular-venta-num" class="ayuda"></p></div>
+        <div class="dlg-cuerpo">
+            <div id="anular-venta-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <p class="ayuda">Se devolverá el stock, la venta y el comprobante quedarán anulados y se emitirá una nota de crédito.</p>
+            <div class="campo"><label for="anular-venta-motivo">Motivo</label><input id="anular-venta-motivo" name="motivo" maxlength="200" required></div>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-peligro" type="submit">Anular venta</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- CU25: registrar devolución -->
+<dialog id="dlg-devolucion" class="dlg-ancho">
+    <form id="form-devolucion" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Registrar devolución</h3><p id="dev-venta" class="ayuda"></p></div>
+        <div class="dlg-cuerpo">
+            <div id="dev-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <table class="tabla-ticket">
+                <thead><tr><th>Producto</th><th class="num">Vendido</th><th class="num">Ya devuelto</th><th class="num">P. unit.</th><th class="num">A devolver</th></tr></thead>
+                <tbody id="dev-lineas"></tbody>
+            </table>
+            <dl class="totales"><dt class="total">Monto a devolver</dt><dd id="dev-monto" class="total">S/ 0.00</dd></dl>
+            <div class="campo"><label for="dev-motivo">Motivo</label><input id="dev-motivo" maxlength="200" required></div>
+            <p class="ayuda">El stock vuelve al costo de venta y se emite una nota de crédito por lo devuelto. El dinero se entrega fuera de la caja del día.</p>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Registrar devolución</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- PS6-7: registrar gasto -->
+<dialog id="dlg-gasto">
+    <form id="form-gasto" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Registrar gasto</h3></div>
+        <div class="dlg-cuerpo">
+            <div id="gasto-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <div class="campo"><label for="gasto-sede">Sede</label><select id="gasto-sede" class="fin-sede"></select></div>
+            <div class="campo"><label for="gasto-fecha">Fecha</label><input id="gasto-fecha" type="date" required></div>
+            <div class="campo"><label for="gasto-categoria">Categoría</label>
+                <select id="gasto-categoria" required>
+                    <option value="SUELDOS">Sueldos</option>
+                    <option value="SERVICIOS_BASICOS">Servicios básicos</option>
+                    <option value="ALQUILER">Alquiler</option>
+                    <option value="OTROS">Otros</option>
+                </select></div>
+            <div class="campo" id="gasto-empleado-campo"><label for="gasto-empleado">Empleado pagado</label><select id="gasto-empleado"></select></div>
+            <div class="campo"><label for="gasto-monto">Monto (S/, tal como se pagó)</label><input id="gasto-monto" type="number" min="0.01" step="0.01" required></div>
+            <div class="campo"><label for="gasto-desc">Descripción</label><input id="gasto-desc" maxlength="200" required></div>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Registrar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- PS6-7: anular gasto -->
+<dialog id="dlg-anular-gasto">
+    <form id="form-anular-gasto" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Anular gasto</h3><p id="anular-gasto-texto" class="ayuda"></p></div>
+        <div class="dlg-cuerpo">
+            <div id="anular-gasto-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <div class="campo"><label for="anular-gasto-motivo">Motivo</label><input id="anular-gasto-motivo" maxlength="200" required></div>
+            <p class="ayuda">El gasto no se borra: queda anulado con su motivo y deja de sumar.</p>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-peligro" type="submit">Anular gasto</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- C10: pausar caja -->
+<dialog id="dlg-pausa">
+    <form id="form-pausa" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Pausar caja</h3></div>
+        <div class="dlg-cuerpo">
+            <div id="pausa-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <div class="campo"><label for="pausa-motivo">Motivo</label><input id="pausa-motivo" name="motivo" maxlength="200" required></div>
+            <p class="ayuda">No se hace arqueo y el dinero queda en la caja. No podrá cobrar hasta reanudar.</p>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Pausar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- CU22: cierre con arqueo -->
+<dialog id="dlg-cierre">
+    <form id="form-cierre" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Cerrar caja</h3></div>
+        <div class="dlg-cuerpo">
+            <div id="cierre-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <dl class="totales">
+                <dt>Efectivo esperado</dt><dd id="cierre-esperado"></dd>
+            </dl>
+            <div class="campo"><label for="cierre-contado">Efectivo contado (S/)</label><input id="cierre-contado" name="efectivoContado" type="number" min="0" step="0.10" required></div>
+            <p id="cierre-diferencia" class="ayuda"></p>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-peligro" type="submit">Cerrar caja</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- CU23: anular ticket -->
+<dialog id="dlg-anular-ticket">
+    <form id="form-anular-ticket" method="dialog" novalidate>
+        <div class="dlg-cabecera"><h3>Anular ticket</h3><p id="anular-ticket-num" class="ayuda"></p></div>
+        <div class="dlg-cuerpo">
+            <div id="anular-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <div class="campo"><label for="anular-motivo">Motivo</label><input id="anular-motivo" name="motivo" maxlength="200" required></div>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-peligro" type="submit">Anular ticket</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- CU10 / C14: comprobante para imprimir -->
+<dialog id="dlg-comprobante">
+    <div class="dlg-cuerpo">
+        <p id="comprobante-sunat" class="alerta" hidden></p>
+        <div id="comprobante-impreso" class="ticket-impreso"></div>
+    </div>
+    <div class="dlg-pie">
+        <a id="btn-pdf-comprobante" class="btn btn-texto" target="_blank" rel="noopener" hidden>PDF de SUNAT</a>
+        <button id="btn-devolucion" class="btn" type="button" hidden>Registrar devolución</button>
+        <button id="btn-anular-venta" class="btn btn-peligro" type="button" hidden>Anular venta</button>
+        <button class="btn btn-texto" type="button" data-cerrar>Cerrar</button>
+        <button id="btn-imprimir-comprobante" class="btn btn-primario" type="button">Imprimir</button>
+    </div>
+</dialog>
+
+<script src="/js/api.js"></script>
+<script src="/js/panel.js"></script>
+<script src="/js/inventario.js"></script>
+<script src="/js/ventas.js"></script>
+<script src="/js/caja.js"></script>
+<script src="/js/finanzas.js"></script>
+</body>
+</html>
