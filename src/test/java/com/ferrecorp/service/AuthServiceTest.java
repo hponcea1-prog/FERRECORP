@@ -31,7 +31,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void preparar() {
-        servicio = new AuthService(empleados, encoder, new JwtService("", configuracion));
+        servicio = new AuthService(empleados, encoder, new JwtService("", configuracion), new com.ferrecorp.security.ProteccionLogin(5, 20, 15));
     }
 
     private Empleado empleado(boolean activo) {
@@ -46,16 +46,29 @@ class AuthServiceTest {
     }
 
     @Test
+    void trasCincoFallosSeBloqueaAunqueLuegoAcierte() { // C29
+        when(empleados.findByUsuario("rosa")).thenReturn(Optional.of(empleado(true)));
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> servicio.iniciarSesion("rosa", "mala", "1.1.1.1")).hasMessage("Usuario o contraseña incorrectos");
+        }
+        assertThatThrownBy(() -> servicio.iniciarSesion("rosa", "clave1234", "1.1.1.1"))
+                .isInstanceOfSatisfying(NegocioException.class, e -> {
+                    assertThat(e.getEstado()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                    assertThat(e.getMessage()).startsWith("Demasiados intentos fallidos");
+                });
+    }
+
+    @Test
     void usuarioInexistente() {
         when(empleados.findByUsuario("nadie")).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> servicio.iniciarSesion("nadie", "x"))
+        assertThatThrownBy(() -> servicio.iniciarSesion("nadie", "x", "1.1.1.1"))
                 .hasMessage("Usuario o contraseña incorrectos");
     }
 
     @Test
     void contrasenaIncorrecta() {
         when(empleados.findByUsuario("rosa")).thenReturn(Optional.of(empleado(true)));
-        assertThatThrownBy(() -> servicio.iniciarSesion("rosa", "otra"))
+        assertThatThrownBy(() -> servicio.iniciarSesion("rosa", "otra", "1.1.1.1"))
                 .isInstanceOfSatisfying(NegocioException.class, e -> {
                     assertThat(e.getMessage()).isEqualTo("Usuario o contraseña incorrectos");
                     assertThat(e.getEstado()).isEqualTo(HttpStatus.UNAUTHORIZED);
@@ -65,7 +78,7 @@ class AuthServiceTest {
     @Test
     void cuentaDadaDeBaja() {
         when(empleados.findByUsuario("rosa")).thenReturn(Optional.of(empleado(false)));
-        assertThatThrownBy(() -> servicio.iniciarSesion("rosa", "clave1234"))
+        assertThatThrownBy(() -> servicio.iniciarSesion("rosa", "clave1234", "1.1.1.1"))
                 .hasMessage("Cuenta desactivada");
     }
 
@@ -74,7 +87,7 @@ class AuthServiceTest {
         when(empleados.findByUsuario("rosa")).thenReturn(Optional.of(empleado(true)));
         when(configuracion.entero(ConfiguracionService.SESION_INACTIVIDAD_MINUTOS, 5)).thenReturn(5);
 
-        var r = servicio.iniciarSesion("rosa", "clave1234");
+        var r = servicio.iniciarSesion("rosa", "clave1234", "1.1.1.1");
 
         assertThat(r.token()).isNotBlank();
         assertThat(r.empleado().rol()).isEqualTo(Rol.CAJERO);

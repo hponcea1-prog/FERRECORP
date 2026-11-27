@@ -21,8 +21,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest datos) {
-        return authService.iniciarSesion(datos.usuario(), datos.password());
+    public LoginResponse login(@Valid @RequestBody LoginRequest datos, jakarta.servlet.http.HttpServletRequest peticion) {
+        // Detrás del túnel, Spring toma la IP real del cliente de la cabecera X-Forwarded-For (perfil «publico»).
+        return authService.iniciarSesion(datos.usuario(), datos.password(), peticion.getRemoteAddr());
     }
 
     /** Devuelve el empleado del token. También sirve para renovar la sesión mientras hay actividad (T4). */

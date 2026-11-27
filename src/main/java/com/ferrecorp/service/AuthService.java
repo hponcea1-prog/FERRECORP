@@ -17,22 +17,42 @@ public class AuthService {
     static final String CREDENCIALES_INCORRECTAS = "Usuario o contraseña incorrectos";
     static final String CUENTA_DESACTIVADA = "Cuenta desactivada";
 
+    static final String DEMASIADOS_INTENTOS = "Demasiados intentos fallidos. Espere %d minuto(s) o pida ayuda al Encargado";
+
     private final EmpleadoRepository empleados;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final com.ferrecorp.security.ProteccionLogin proteccion;
+    /** Hash de relleno: si el usuario no existe se verifica igual, para que el tiempo de respuesta no lo delate. */
+    private final String hashDeRelleno;
 
-    public AuthService(EmpleadoRepository empleados, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(EmpleadoRepository empleados, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       com.ferrecorp.security.ProteccionLogin proteccion) {
         this.empleados = empleados;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.proteccion = proteccion;
+        this.hashDeRelleno = passwordEncoder.encode("relleno-" + java.util.UUID.randomUUID());
     }
 
     @Transactional(readOnly = true)
-    public LoginResponse iniciarSesion(String usuario, String password) {
+    public LoginResponse iniciarSesion(String usuario, String password, String ip) {
+        // C29: freno contra fuerza bruta. Se revisa antes de la contraseña: bloqueado es bloqueado.
+        long minutos = proteccion.minutosBloqueado(usuario, ip);
+        if (minutos > 0) {
+            throw new NegocioException(HttpStatus.TOO_MANY_REQUESTS, String.format(DEMASIADOS_INTENTOS, minutos));
+        }
+
         // CU01 paso 3 / flujo 3.1: el mismo mensaje si no existe el usuario o la contraseña no coincide.
-        Empleado empleado = empleados.findByUsuario(usuario.trim())
-                .filter(e -> passwordEncoder.matches(password, e.getPasswordHash()))
-                .orElseThrow(() -> new NegocioException(HttpStatus.UNAUTHORIZED, CREDENCIALES_INCORRECTAS));
+        java.util.Optional<Empleado> encontrado = empleados.findByUsuario(usuario.trim());
+        boolean correcta = passwordEncoder.matches(password,
+                encontrado.map(Empleado::getPasswordHash).orElse(hashDeRelleno));
+        if (encontrado.isEmpty() || !correcta) {
+            proteccion.registrarFallo(usuario, ip);
+            throw new NegocioException(HttpStatus.UNAUTHORIZED, CREDENCIALES_INCORRECTAS);
+        }
+        Empleado empleado = encontrado.get();
+        proteccion.registrarExito(usuario);
 
         // CU01 paso 4 / flujo 4.1. Se revisa después de la contraseña para no revelar qué usuarios existen.
         if (!empleado.isActivo()) {

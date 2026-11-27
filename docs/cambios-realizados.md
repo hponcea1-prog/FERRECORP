@@ -250,3 +250,19 @@ Cada entrada indica qué decía el informe y cómo quedó en el código.
     - La imagen se guarda en `datos/archivos/` (configurable con `FERRECORP_ARCHIVOS_DIR`), fuera de git. La clave `yape_qr_ruta` (migración V8) guarda el nombre del archivo.
   - **Cobrar:** al elegir Yape, el Cajero ve el QR junto al **monto exacto** en grande. El cliente escanea, escribe el monto y paga. El Cajero confirma en su celular y registra el número de operación (PS4-6).
   - **Límite:** el QR personal de Yape no lleva el monto dentro y el sistema no se entera solo del pago. Para cobro automático hace falta una pasarela (Culqi, Izipay o Niubiz), con RUC y comisiones: queda para producción.
+
+### C29 · Seguridad básica para mostrar el sistema por internet (RNF01–RNF05)
+- **Fecha:** 2026-11-26 · **Estado:** Implementado (110 pruebas en verde; cabeceras, errores y bloqueo verificados en el sistema en marcha; túnel probado desde internet con HTTPS, y el sistema no es accesible desde la red local)
+- **Antes:** el sistema solo se usaba en la PC local. El informe pide autenticación y control de acceso (RNF01–RNF05), pero no habla de exponerlo a internet.
+- **Ahora:**
+  - **Fuerza bruta en el inicio de sesión:** 5 fallos seguidos de un mismo usuario, o 20 desde una misma IP, bloquean el inicio de sesión por 15 minutos (respuesta 429). Es configurable con `ferrecorp.login.*`. Un inicio correcto limpia los fallos de ese usuario.
+  - **Usuario inexistente:** se responde lo mismo y se tarda lo mismo que con una contraseña errada, para no revelar qué usuarios existen.
+  - **Cabeceras del navegador:** CSP estricta (solo recursos propios), prohibido mostrarse dentro de otra página (contra clickjacking), `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` sin cámara, micrófono, ubicación ni pagos, y HSTS. El servidor no anuncia su nombre.
+  - **Errores sin detalles internos:** las respuestas de error nunca incluyen la traza, la excepción ni consultas SQL. Un error inesperado muestra «Ocurrió un error inesperado» y el detalle queda solo en el registro del servidor.
+  - **Límites de tamaño** en el usuario (50) y la contraseña (72) del inicio de sesión.
+  - **Modo público (`iniciar-publico.cmd`, perfil `publico`):**
+    - el sistema corre como `.jar`, sin herramientas de desarrollo, y solo escucha en `127.0.0.1`;
+    - desde internet se entra únicamente por un túnel HTTPS de Cloudflare (`cloudflared`, gratis y sin cuenta), con un enlace `https://….trycloudflare.com` que cambia cada vez;
+    - la IP real del visitante se toma de la cabecera del túnel, solo en este perfil.
+  - `tools/` (donde va `cloudflared.exe`) queda fuera de git.
+- **Recomendado, a cargo del usuario:** contraseñas fuertes para los empleados, la variable `FERRECORP_JWT_SECRET` y un usuario de MySQL propio en lugar de `root`.

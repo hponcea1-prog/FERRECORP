@@ -41,6 +41,37 @@ public class ManejadorErrores {
         return ResponseEntity.badRequest().body(new MensajeResponse("Los datos enviados no son válidos"));
     }
 
+    /** Archivo demasiado grande (límite de spring.servlet.multipart). */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<MensajeResponse> archivoGrande(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(new MensajeResponse("El archivo es demasiado grande"));
+    }
+
+    /** Ruta o método inexistente: respuesta corta, sin detalles internos. */
+    @ExceptionHandler({org.springframework.web.servlet.resource.NoResourceFoundException.class,
+            org.springframework.web.HttpRequestMethodNotSupportedException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class})
+    public ResponseEntity<MensajeResponse> peticionInvalida(Exception e) {
+        HttpStatus estado = e instanceof org.springframework.web.servlet.resource.NoResourceFoundException ? HttpStatus.NOT_FOUND
+                : e instanceof org.springframework.web.HttpRequestMethodNotSupportedException ? HttpStatus.METHOD_NOT_ALLOWED
+                : HttpStatus.BAD_REQUEST;
+        return ResponseEntity.status(estado).body(new MensajeResponse(
+                estado == HttpStatus.NOT_FOUND ? "Recurso no encontrado" : "La petición no es válida"));
+    }
+
+    /**
+     * C29: cualquier error inesperado responde un mensaje genérico. El detalle (clase, SQL, rutas)
+     * queda solo en el registro del servidor, nunca en la respuesta.
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<MensajeResponse> inesperado(Exception e) {
+        log.error("Error inesperado", e);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new MensajeResponse("Ocurrió un error inesperado. Intente de nuevo"));
+    }
+
     /** Respaldo de los UNIQUE de la base si dos registros llegan a la vez. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<MensajeResponse> integridad(DataIntegrityViolationException e) {

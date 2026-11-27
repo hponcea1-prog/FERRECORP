@@ -16,8 +16,8 @@ public final class Dtos {
     // ---------- Inicio de sesión (CU01) ----------
 
     public record LoginRequest(
-            @NotBlank(message = "Ingrese su usuario") String usuario,
-            @NotBlank(message = "Ingrese su contraseña") String password) {
+            @NotBlank(message = "Ingrese su usuario") @Size(max = 50, message = "Usuario o contraseña incorrectos") String usuario,
+            @NotBlank(message = "Ingrese su contraseña") @Size(max = 72, message = "Usuario o contraseña incorrectos") String password) {
     }
 
     public record LoginResponse(String token, EmpleadoResponse empleado, int minutosInactividad) {

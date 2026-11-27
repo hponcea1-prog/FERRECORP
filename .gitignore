@@ -31,3 +31,6 @@ application-local.properties
 
 # Configuración local de Claude Code
 .claude/settings.local.json
+
+# Herramientas descargadas (por ejemplo cloudflared.exe para el túnel)
+tools/
