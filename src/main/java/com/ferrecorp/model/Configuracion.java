@@ -17,7 +17,16 @@ public class Configuracion {
     @Column(nullable = false, length = 200)
     private String descripcion;
 
+    /** Quién lo cambió por última vez. La fecha la pone MySQL (ON UPDATE CURRENT_TIMESTAMP). */
+    @Column(name = "actualizado_por")
+    private Long actualizadoPor;
+
     public String getClave() { return clave; }
     public String getValor() { return valor; }
     public String getDescripcion() { return descripcion; }
+
+    public void actualizar(String valor, Long empleadoId) {
+        this.valor = valor;
+        this.actualizadoPor = empleadoId;
+    }
 }

@@ -20,6 +20,16 @@ public class ConfiguracionService {
     public static final String MONTO_MIN_APERTURA_CAJA = "monto_min_apertura_caja";
     public static final String DEVOLUCION_HORAS_MAX = "devolucion_horas_max";
 
+    /** Cambia el valor de una clave existente y registra quién lo hizo. */
+    @org.springframework.transaction.annotation.Transactional
+    public void guardarTexto(String clave, String valor, Long empleadoId) {
+        Configuracion c = repositorio.findById(clave)
+                .orElseThrow(() -> new NegocioException(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Falta la clave de configuración " + clave));
+        c.actualizar(valor, empleadoId);
+        repositorio.save(c);
+    }
+
     /** Devuelve el texto de la clave, o {@code porDefecto} si no existe. */
     public String texto(String clave, String porDefecto) {
         return repositorio.findById(clave).map(Configuracion::getValor).map(String::trim).orElse(porDefecto);

@@ -102,7 +102,7 @@ Cada entrada indica qué decía el informe y cómo quedó en el código.
 - **Ahora:** hay un **módulo de Finanzas** para el Encargado, con gastos en las categorías **Sueldos**, **Servicios básicos**, **Alquiler** y **Otros**, registrados por sede. La ganancia se calcula sin IGV.
 
 ### C16 · QR de Yape pospuesto (RF24, CU09)
-- **Fecha:** 2026-11-25 · **Estado:** Decidido
+- **Fecha:** 2026-11-25 · **Estado:** Implementado el 2026-11-26 como QR estático con confirmación manual (ver C28)
 - **Antes:** el sistema mostraba el QR de Yape con el monto.
 - **Ahora:** **se deja para después**. Por ahora Yape se registra como método de pago y el cajero confirma manualmente que recibió el pago.
 
@@ -240,3 +240,13 @@ Cada entrada indica qué decía el informe y cómo quedó en el código.
 
     Cargar y vaciar es solo para el Encargado general.
   - **Datos de ejemplo ficticios** en `datos/ejemplo/`: DNI que empiezan con `99` y RUC con `20999` o `10999`.
+
+### C28 · QR de Yape estático con confirmación manual (RF24, CU09, C16)
+- **Fecha:** 2026-11-26 · **Estado:** Implementado y probado por el usuario (pantalla Cobrar con el ticket T-20261126-0007)
+- **Antes:** RF24 pedía mostrar el QR del negocio con el monto exacto. C16 lo había pospuesto.
+- **Ahora (opción 1, sin costo ni cuentas):**
+  - **Subir el QR:** el **Encargado general** sube en «Configuración» la imagen que la app de Yape permite descargar («Mi QR»).
+    - Formatos: PNG, JPG o WEBP de hasta 2 MB. Se revisa el contenido real del archivo, no solo su nombre.
+    - La imagen se guarda en `datos/archivos/` (configurable con `FERRECORP_ARCHIVOS_DIR`), fuera de git. La clave `yape_qr_ruta` (migración V8) guarda el nombre del archivo.
+  - **Cobrar:** al elegir Yape, el Cajero ve el QR junto al **monto exacto** en grande. El cliente escanea, escribe el monto y paga. El Cajero confirma en su celular y registra el número de operación (PS4-6).
+  - **Límite:** el QR personal de Yape no lleva el monto dentro y el sistema no se entera solo del pago. Para cobro automático hace falta una pasarela (Culqi, Izipay o Niubiz), con RUC y comisiones: queda para producción.

@@ -53,6 +53,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/cajas/**", "/api/ventas/**", "/api/comprobantes/**", "/api/finanzas/**",
                                 "/api/padron/**").hasRole("ENCARGADO")
                         .requestMatchers("/api/mi-caja/**", "/api/cobro/**").hasRole("CAJERO")
+                        // C16: el Cajero ve el QR de Yape al cobrar; solo el Encargado lo cambia.
+                        .requestMatchers(HttpMethod.GET, "/api/yape/qr").hasAnyRole("CAJERO", "ENCARGADO")
+                        .requestMatchers("/api/yape/**").hasRole("ENCARGADO")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((req, res, ex) ->

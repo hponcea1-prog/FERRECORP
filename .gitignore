@@ -21,6 +21,9 @@ Desktop.ini
 *.log
 logs/
 
+# Archivos subidos al sistema (por ejemplo, el QR de Yape del negocio)
+datos/archivos/
+
 # Secretos: nunca se versionan (CLAUDE.md). Las claves van en variables de entorno.
 .env
 *.env

@@ -34,7 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         com.ferrecorp.controller.TicketController.class, com.ferrecorp.controller.CajaController.class,
         com.ferrecorp.controller.MiCajaController.class, com.ferrecorp.controller.CobroController.class,
         com.ferrecorp.controller.VentaController.class, com.ferrecorp.controller.DocumentoElectronicoController.class,
-        com.ferrecorp.controller.FinanzasController.class, com.ferrecorp.controller.PadronController.class})
+        com.ferrecorp.controller.FinanzasController.class, com.ferrecorp.controller.PadronController.class,
+        com.ferrecorp.controller.YapeController.class})
 @Import({SecurityConfig.class, JwtService.class})
 class RutasPorRolTest {
 
@@ -65,6 +66,16 @@ class RutasPorRolTest {
     @MockitoBean com.ferrecorp.service.GastoService gastoService;
     @MockitoBean com.ferrecorp.service.ReporteMensualService reporteService;
     @MockitoBean com.ferrecorp.service.PadronService padronService;
+    @MockitoBean com.ferrecorp.service.YapeService yapeService;
+
+    @Test
+    void elQrDeYapeLoVeElCajeroYSoloElEncargadoLoCambia() throws Exception { // C16
+        String cajero = tokenDe(3, Rol.CAJERO, true);
+        mvc.perform(get("/api/yape/qr").header("Authorization", cajero)).andExpect(status().isNoContent()); // sin QR
+        mvc.perform(get("/api/yape/qr").header("Authorization", tokenDe(2, Rol.VENDEDOR, true))).andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/yape/qr")
+                .header("Authorization", cajero)).andExpect(status().isForbidden());
+    }
 
     @Test
     void elPadronEsSoloDelEncargado() throws Exception { // C27

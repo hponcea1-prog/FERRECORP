@@ -484,8 +484,23 @@
         $("cb-cobrar").textContent = "Cobrar " + soles(t.total);
     }
 
+    // RF24 / C16: QR del negocio. Se carga una vez y se reutiliza en cada cobro con Yape.
+    let qrYape = undefined; // undefined = sin cargar, null = no hay QR, texto = URL de la imagen
+    async function mostrarYape() {
+        $("cb-yape-monto").textContent = ticketActual ? soles(ticketActual.total) : "";
+        if (qrYape === undefined) {
+            try { qrYape = await imagenProtegida("/api/yape/qr"); } catch { qrYape = null; }
+        }
+        $("cb-yape-img").hidden = !qrYape;
+        if (qrYape) $("cb-yape-img").src = qrYape;
+        $("cb-yape-vacio").hidden = !!qrYape;
+        $("cb-yape-vacio").textContent = "El Encargado todavía no cargó el QR de Yape. Pida al cliente yapear al número del negocio.";
+    }
+
     function actualizarMetodo() {
         const m = metodo();
+        $("cb-yape").hidden = m !== "YAPE";
+        if (m === "YAPE") mostrarYape();
         $("cb-efectivo").hidden = m !== "EFECTIVO";
         $("cb-tarjeta").hidden = m !== "TARJETA";
         $("cb-operacion").hidden = m === "EFECTIVO";

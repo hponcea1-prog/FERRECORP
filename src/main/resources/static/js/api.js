@@ -63,6 +63,20 @@ async function api(ruta, { method = "GET", body } = {}) {
 }
 
 /**
+ * Descarga una imagen de una ruta protegida (con el token) y devuelve una URL local para {@code <img>},
+ * o null si no hay imagen (204). Un {@code <img src>} normal no puede enviar el token.
+ */
+async function imagenProtegida(ruta) {
+    const resp = await fetch(ruta, { headers: { "Authorization": "Bearer " + Sesion.token() }, cache: "no-store" });
+    const renovado = resp.headers.get("X-Token-Renovado");
+    if (renovado) sessionStorage.setItem("fc_token", renovado);
+    if (resp.status === 204) return null;
+    if (resp.status === 401) { Sesion.cerrar("Su sesión expiró. Vuelva a iniciar sesión."); throw new Error("Sesión expirada"); }
+    if (!resp.ok) throw new Error("No se pudo cargar la imagen");
+    return URL.createObjectURL(await resp.blob());
+}
+
+/**
  * Cierre por inactividad (RNF04). Cuenta el tiempo sin teclado ni ratón.
  * Mientras haya actividad, renueva el token cada minuto para que el servidor no lo dé por vencido.
  */

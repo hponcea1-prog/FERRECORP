@@ -33,7 +33,8 @@
             { id: "cajas", texto: "Cajas" },
             { id: "ventas", texto: "Ventas" },
             { id: "comprobantes", texto: "Comprobantes" },
-            { id: "finanzas", texto: "Finanzas" }
+            { id: "finanzas", texto: "Finanzas" },
+            { id: "configuracion", texto: "Configuración" }
         ],
         VENDEDOR: [
             { id: "nuevo-ticket", texto: "Nuevo ticket" },

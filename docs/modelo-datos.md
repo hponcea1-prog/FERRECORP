@@ -8,6 +8,7 @@
 > - V5: `nota_credito`, `cliente.direccion`, estado SUNAT y anulación en `comprobante` (C25).
 > - V6: `devolucion`, `devolucion_detalle` y `gasto` (C26).
 > - V7: `padron_dni`, `padron_ruc` y el origen `SIMULADO` en `cliente` (C27, padrón local de consulta).
+> - V8: clave `yape_qr_ruta` en `configuracion` (C28, QR de Yape).
 >
 > Están en `src/main/resources/db/migration/` y Flyway las aplica al arrancar. Las demás tablas siguen como propuesta.
 > Se basa en `docs/informe-inso.md`, en las decisiones D1–D6 de `CLAUDE.md` y en los cambios C07–C19 de `docs/cambios-realizados.md`.

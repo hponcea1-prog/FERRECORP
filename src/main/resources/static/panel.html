@@ -177,6 +177,33 @@
                 </div>
             </section>
 
+            <!-- ===== Configuración (Encargado): QR de Yape, C16 ===== -->
+            <section id="vista-configuracion" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Configuración</h2>
+                        <p>Datos del negocio que usa el sistema.</p>
+                    </div>
+                </div>
+                <form id="form-yape" class="tarjeta yape-config" novalidate>
+                    <h3>QR de Yape del negocio</h3>
+                    <p class="ayuda">Descárguelo desde la app de Yape («Mi QR») y súbalo aquí. El Cajero lo mostrará junto al monto
+                        al cobrar con Yape; el cliente escanea, escribe el monto y paga, y el Cajero confirma con el número de operación.</p>
+                    <div class="yape-config-cuerpo">
+                        <div class="yape-marco"><img id="cfg-yape-img" alt="QR de Yape del negocio" hidden><span id="cfg-yape-vacio">Sin QR cargado</span></div>
+                        <div>
+                            <div class="campo"><label for="cfg-yape-archivo">Imagen (PNG, JPG o WEBP, hasta 2 MB)</label>
+                                <input id="cfg-yape-archivo" type="file" accept="image/png,image/jpeg,image/webp"></div>
+                            <div class="acciones-ticket">
+                                <button id="cfg-yape-quitar" class="btn btn-texto" type="button">Quitar QR</button>
+                                <button class="btn btn-primario" type="submit">Guardar QR</button>
+                            </div>
+                            <p id="cfg-yape-permiso" class="ayuda" hidden>Solo el Encargado general puede cambiar el QR.</p>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
             <!-- ===== Padrón local de DNI/RUC (Encargado, C27) ===== -->
             <section id="vista-padron" hidden>
                 <div class="encabezado">
@@ -546,6 +573,16 @@
                         <div id="cb-efectivo">
                             <div class="campo"><label for="cb-recibido">Monto recibido (S/)</label><input id="cb-recibido" type="number" min="0" step="0.10"></div>
                             <p class="vuelto">Vuelto: <strong id="cb-vuelto">S/ 0.00</strong></p>
+                        </div>
+                        <!-- RF24 / C16: QR de Yape del negocio con el monto exacto -->
+                        <div id="cb-yape" class="yape-cobro" hidden>
+                            <div class="yape-marco"><img id="cb-yape-img" alt="QR de Yape del negocio" hidden><span id="cb-yape-vacio">Cargando QR…</span></div>
+                            <div>
+                                <span class="ayuda">Monto a yapear</span>
+                                <strong id="cb-yape-monto" class="yape-monto"></strong>
+                                <p class="ayuda">El cliente escanea el QR y escribe este monto. Confirme en su celular que el pago llegó
+                                    y copie abajo el número de operación.</p>
+                            </div>
                         </div>
                         <div id="cb-tarjeta" hidden>
                             <label class="check"><input type="radio" name="cb-tipo-tarjeta" value="DEBITO" checked> Débito</label>
@@ -941,5 +978,6 @@
 <script src="/js/caja.js"></script>
 <script src="/js/finanzas.js"></script>
 <script src="/js/padron.js"></script>
+<script src="/js/configuracion.js"></script>
 </body>
 </html>
