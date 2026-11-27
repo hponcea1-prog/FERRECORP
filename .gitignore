@@ -34,3 +34,6 @@ application-local.properties
 
 # Herramientas descargadas (por ejemplo cloudflared.exe para el túnel)
 tools/
+
+# Informe del curso: contiene nombres de docentes e integrantes, no se publica
+docs/informe-inso.md
