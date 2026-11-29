@@ -266,3 +266,25 @@ Cada entrada indica qué decía el informe y cómo quedó en el código.
     - la IP real del visitante se toma de la cabecera del túnel, solo en este perfil.
   - `tools/` (donde va `cloudflared.exe`) queda fuera de git.
 - **Recomendado, a cargo del usuario:** contraseñas fuertes para los empleados, la variable `FERRECORP_JWT_SECRET` y un usuario de MySQL propio en lugar de `root`.
+### C30 · Dashboard del dueño (amplía RF30 y RF32; Sprint 7)
+- **Fecha:** 2026-11-29 · **Estado:** Implementado y probado en el navegador con un Encargado de sede. 129 pruebas en verde. El resumen cuadra con Finanzas.
+- **Antes:**
+  - RF30 pedía consultar el historial de ventas con filtros.
+  - RF32 pedía el total de ventas y la ganancia de un periodo.
+  - El Sprint 6 los cubrió con «Ventas» y «Finanzas», pero sin comparaciones, rankings ni alertas.
+- **Ahora:** nueva vista **«Dashboard»**, la primera del menú y la pantalla de inicio del Encargado (PS7-2). Muestra:
+  - **8 tarjetas** con su variación frente al periodo anterior: ventas con IGV, ingresos sin IGV, n.º de ventas, ticket promedio, margen bruto, gastos, ganancia neta, y devoluciones y anulaciones.
+  - **Ingresos** por sede, vendedor, cajero, caja, método de pago y tipo de comprobante.
+  - **Tendencia** de ingresos y margen, y **horas punta**.
+  - **Productos:** los 10 más vendidos (por unidades, ingresos o ganancia), los 10 menos vendidos, los que no se venden hace N días (con el capital inmovilizado) y los de **margen negativo**: vendidos por debajo del costo y precios actuales por debajo del costo.
+  - **Alertas** que llevan a la pantalla donde se resuelven: stock bajo, precios bajo el costo, faltantes de caja, comprobantes con problemas ante SUNAT y sedes sin ventas hoy.
+  - **Descarga en CSV** de cada tabla.
+- **Reglas (PS7-1 a PS7-10):**
+  - **Quién lo ve:** el Encargado general ve todas las sedes; el Encargado de sede, solo la suya. Vendedor y Cajero no lo ven.
+  - **Fórmulas:** las mismas de Finanzas (PS6-8).
+  - **Comparación:** el mes en curso se compara con los mismos días del mes anterior; otros periodos, con los mismos días justo antes.
+  - **Periodo y agrupación:** por defecto, el mes actual. La tendencia se agrupa sola por día, semana o mes.
+  - **Gráficos:** en SVG propio, sin librerías externas, por la CSP de C29.
+  - **Umbrales:** «sin ventas» se mide en 7, 15, 30, 60 o 90 días. Un comprobante es alerta si fue rechazado o sigue pendiente tras 3 intentos.
+- **Base de datos:** sin cambios. Solo consultas de lectura, agrupadas en MySQL.
+- **Detalle:** los montos por producto se calculan línea por línea y pueden diferir en céntimos del resumen por el redondeo del IGV.

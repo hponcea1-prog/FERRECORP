@@ -62,7 +62,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/tickets/**").hasRole("VENDEDOR")
                         // RNF05: cajas y consulta de ventas son del Encargado; apertura, cobro y cierre, del Cajero.
                         .requestMatchers("/api/cajas/**", "/api/ventas/**", "/api/comprobantes/**", "/api/finanzas/**",
-                                "/api/padron/**").hasRole("ENCARGADO")
+                                "/api/padron/**", "/api/dashboard/**").hasRole("ENCARGADO")
                         .requestMatchers("/api/mi-caja/**", "/api/cobro/**").hasRole("CAJERO")
                         // C16: el Cajero ve el QR de Yape al cobrar; solo el Encargado lo cambia.
                         .requestMatchers(HttpMethod.GET, "/api/yape/qr").hasAnyRole("CAJERO", "ENCARGADO")

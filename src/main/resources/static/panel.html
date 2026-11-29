@@ -24,6 +24,104 @@
         <nav id="menu" class="menu" aria-label="Menú principal"></nav>
 
         <main class="contenido">
+            <!-- ===== Dashboard del dueño (Encargado, Sprint 7) ===== -->
+            <section id="vista-dashboard" hidden>
+                <div class="encabezado">
+                    <div>
+                        <h2>Dashboard</h2>
+                        <p>Cómo va el negocio y qué necesita atención. Montos sin IGV, salvo «Ventas» y las devoluciones.</p>
+                    </div>
+                </div>
+                <form id="db-filtros" class="buscador filtros db-filtros">
+                    <div class="segmentos" role="group" aria-label="Periodo">
+                        <button type="button" class="segmento" data-periodo="hoy">Hoy</button>
+                        <button type="button" class="segmento" data-periodo="semana">7 días</button>
+                        <button type="button" class="segmento activo" data-periodo="mes">Mes</button>
+                        <button type="button" class="segmento" data-periodo="rango">Rango</button>
+                    </div>
+                    <label class="mini">Desde <input id="db-desde" type="date" required></label>
+                    <label class="mini">Hasta <input id="db-hasta" type="date" required></label>
+                    <select id="db-sede" aria-label="Sede"></select>
+                    <button class="btn" type="submit">Actualizar</button>
+                </form>
+                <p id="db-periodo" class="db-periodo"></p>
+
+                <div id="db-tarjetas" class="db-tarjetas"></div>
+                <p id="db-plazo" class="alerta alerta-info" hidden></p>
+
+                <div class="db-fila">
+                    <div class="tarjeta db-tendencia">
+                        <div class="db-cabecera">
+                            <h3>Tendencia</h3>
+                            <span class="leyenda"><i class="ley ley-ingresos"></i>Ingresos <i class="ley ley-margen"></i>Margen bruto</span>
+                        </div>
+                        <div id="db-tendencia"></div>
+                        <p id="db-tendencia-nota" class="ayuda"></p>
+                    </div>
+                    <div class="tarjeta db-alertas">
+                        <h3>Necesita atención</h3>
+                        <ul id="db-alertas" class="lista-alertas"></ul>
+                    </div>
+                </div>
+
+                <div class="tarjeta db-bloque">
+                    <div class="db-cabecera">
+                        <h3>Ingresos por…</h3>
+                        <button id="db-csv-ingresos" class="btn-mini" type="button">Descargar CSV</button>
+                    </div>
+                    <div id="db-pestanas-ingresos" class="pestanas" role="tablist">
+                        <button type="button" class="pestana activa" data-agrupar="SEDE">Sede</button>
+                        <button type="button" class="pestana" data-agrupar="VENDEDOR">Vendedor</button>
+                        <button type="button" class="pestana" data-agrupar="CAJERO">Cajero</button>
+                        <button type="button" class="pestana" data-agrupar="CAJA">Caja</button>
+                        <button type="button" class="pestana" data-agrupar="METODO">Método de pago</button>
+                        <button type="button" class="pestana" data-agrupar="COMPROBANTE">Comprobante</button>
+                    </div>
+                    <div id="db-barras"></div>
+                    <div id="db-tabla-ingresos" class="tabla-caja"></div>
+                </div>
+
+                <div class="tarjeta db-bloque">
+                    <div class="db-cabecera">
+                        <h3>Productos</h3>
+                        <div class="db-controles">
+                            <select id="db-orden" aria-label="Ordenar por">
+                                <option value="UNIDADES">Por unidades</option>
+                                <option value="INGRESOS">Por ingresos</option>
+                                <option value="GANANCIA">Por ganancia</option>
+                            </select>
+                            <select id="db-dias" aria-label="Días sin ventas" hidden>
+                                <option value="7">7 días</option>
+                                <option value="15">15 días</option>
+                                <option value="30" selected>30 días</option>
+                                <option value="60">60 días</option>
+                                <option value="90">90 días</option>
+                            </select>
+                            <button id="db-csv-productos" class="btn-mini" type="button">Descargar CSV</button>
+                        </div>
+                    </div>
+                    <div id="db-pestanas-productos" class="pestanas" role="tablist">
+                        <button type="button" class="pestana activa" data-producto="top">Más vendidos</button>
+                        <button type="button" class="pestana" data-producto="menos">Menos vendidos</button>
+                        <button type="button" class="pestana" data-producto="sin-ventas">Sin ventas</button>
+                        <button type="button" class="pestana" data-producto="margen">Margen negativo</button>
+                    </div>
+                    <p id="db-productos-nota" class="ayuda"></p>
+                    <div id="db-productos"></div>
+                </div>
+
+                <div class="tarjeta db-bloque">
+                    <div class="db-cabecera">
+                        <h3>Horas punta</h3>
+                        <div class="segmentos" role="group" aria-label="Medida">
+                            <button type="button" class="segmento activo" data-medida="ventas">N.º de ventas</button>
+                            <button type="button" class="segmento" data-medida="monto">Monto</button>
+                        </div>
+                    </div>
+                    <div id="db-horas" class="db-horas"></div>
+                </div>
+            </section>
+
             <!-- ===== Empleados (Encargado) ===== -->
             <section id="vista-empleados" hidden>
                 <div class="encabezado">
@@ -979,5 +1077,7 @@
 <script src="/js/finanzas.js"></script>
 <script src="/js/padron.js"></script>
 <script src="/js/configuracion.js"></script>
+<script src="/js/graficos.js"></script>
+<script src="/js/dashboard.js"></script>
 </body>
 </html>

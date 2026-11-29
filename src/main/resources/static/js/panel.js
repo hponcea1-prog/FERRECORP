@@ -23,6 +23,7 @@
     // Lo que el rol todavía no tiene se muestra deshabilitado con su sprint.
     const MENUS = {
         ENCARGADO: [
+            { id: "dashboard", texto: "Dashboard" }, // PS7-2: primera opción y pantalla de inicio
             { id: "empleados", texto: "Empleados" },
             { id: "sedes", texto: "Sedes" },
             { id: "productos", texto: "Productos" },
@@ -70,6 +71,9 @@
     window.Panel = { yo, esGeneral, avisar, celda: (t, c) => celda(t, c) };
 
     let primero = null;
+    const botones = {};
+    // Abre una vista desde otro módulo (por ejemplo, una alerta del dashboard).
+    window.Panel.ir = (id) => { if (botones[id]) mostrarVista(...botones[id]); };
     MENUS[yo.rol].forEach(opcion => {
         const b = document.createElement("button");
         b.type = "button";
@@ -82,6 +86,7 @@
             b.appendChild(s);
         } else {
             b.addEventListener("click", () => mostrarVista(opcion, b));
+            botones[opcion.id] = [opcion, b];
             primero = primero || [opcion, b];
         }
         menu.appendChild(b);

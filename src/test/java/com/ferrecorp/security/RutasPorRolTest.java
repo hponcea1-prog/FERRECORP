@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         com.ferrecorp.controller.MiCajaController.class, com.ferrecorp.controller.CobroController.class,
         com.ferrecorp.controller.VentaController.class, com.ferrecorp.controller.DocumentoElectronicoController.class,
         com.ferrecorp.controller.FinanzasController.class, com.ferrecorp.controller.PadronController.class,
-        com.ferrecorp.controller.YapeController.class})
+        com.ferrecorp.controller.YapeController.class, com.ferrecorp.controller.DashboardController.class})
 @Import({SecurityConfig.class, JwtService.class})
 class RutasPorRolTest {
 
@@ -67,6 +67,21 @@ class RutasPorRolTest {
     @MockitoBean com.ferrecorp.service.ReporteMensualService reporteService;
     @MockitoBean com.ferrecorp.service.PadronService padronService;
     @MockitoBean com.ferrecorp.service.YapeService yapeService;
+    @MockitoBean com.ferrecorp.service.DashboardService dashboardService;
+
+    @Test
+    void elDashboardEsSoloDelEncargado() throws Exception { // PS7-1
+        for (String t : List.of(tokenDe(2, Rol.VENDEDOR, true), tokenDe(3, Rol.CAJERO, true))) {
+            mvc.perform(get("/api/dashboard/resumen").header("Authorization", t)).andExpect(status().isForbidden());
+            mvc.perform(get("/api/dashboard/alertas").header("Authorization", t)).andExpect(status().isForbidden());
+        }
+        String encargado = tokenDe(1, Rol.ENCARGADO, true);
+        mvc.perform(get("/api/dashboard/resumen").header("Authorization", encargado)).andExpect(status().isOk());
+        mvc.perform(get("/api/dashboard/ingresos?agrupar=METODO").header("Authorization", encargado)).andExpect(status().isOk());
+        // Solo se aceptan las agrupaciones de la lista (el SQL nunca se arma con texto del usuario).
+        mvc.perform(get("/api/dashboard/ingresos?agrupar=nombre;DROP").header("Authorization", encargado))
+                .andExpect(status().isBadRequest());
+    }
 
     @Test
     void elQrDeYapeLoVeElCajeroYSoloElEncargadoLoCambia() throws Exception { // C16

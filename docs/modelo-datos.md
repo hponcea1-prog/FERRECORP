@@ -347,3 +347,6 @@ No quedan preguntas abiertas en esta versión.
 | 5 ✅ | RENIEC, SUNAT y notas de crédito (programado, migración V5; ver `docs/sprint-5.md`) | `nota_credito` y campos de `cliente` y `comprobante` |
 | 6 ✅ | Postventa, finanzas y reporte mensual (programado, migración V6; ver `docs/sprint-6.md`) | `devolucion`, `devolucion_detalle`, `gasto` |
 | Después | QR de Yape (C16) | `configuracion` |
+| 7 ✅ | Dashboard del dueño: resumen con comparación, ingresos por grupo, tendencia, horas punta, productos más y menos vendidos, margen negativo y alertas (programado, C30; ver `docs/sprint-7.md`) | Ninguna nueva: solo consultas |
+| 8 | Inventario y compras, clientes, control de caja y punto de equilibrio (por planificar) | Ninguna prevista |
+| 9 (opcional) | Metas de venta y categorías de producto (por planificar) | Tablas nuevas, por aprobar |
