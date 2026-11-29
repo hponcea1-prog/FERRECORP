@@ -23,18 +23,16 @@ public class AnulacionVentaService {
     private final NotaCreditoRepository notas;
     private final SerieComprobanteRepository series;
     private final StockSedeRepository stocks;
-    private final InventarioService inventarioService;
     private final DevolucionRepository devoluciones;
 
     public AnulacionVentaService(VentaRepository ventas, ComprobanteRepository comprobantes, NotaCreditoRepository notas,
                                  SerieComprobanteRepository series, StockSedeRepository stocks,
-                                 InventarioService inventarioService, DevolucionRepository devoluciones) {
+                                 DevolucionRepository devoluciones) {
         this.ventas = ventas;
         this.comprobantes = comprobantes;
         this.notas = notas;
         this.series = series;
         this.stocks = stocks;
-        this.inventarioService = inventarioService;
         this.devoluciones = devoluciones;
     }
 
@@ -70,8 +68,6 @@ public class AnulacionVentaService {
                             s.getStock(), s.getCostoPromedio(), d.getCantidad(), d.getCostoUnitario()));
                     s.setStock(s.getStock() + d.getCantidad());
                     stocks.save(s);
-                    inventarioService.registrarMovimiento(productoId, sedeId, MovimientoStock.Tipo.ANULACION_VENTA,
-                            d.getCantidad(), s.getStock(), d.getCostoUnitario(), null, texto, v.getId(), encargado);
                 });
 
         // CU24 5: venta y comprobante anulados, con usuario, fecha, hora y motivo (RNF15, RNF16).

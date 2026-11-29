@@ -31,6 +31,12 @@ public class CobroController {
         return servicio.buscarTicket(numero, actual);
     }
 
+    /** C32: tickets por cobrar de la sede del Cajero. */
+    @GetMapping("/tickets/pendientes")
+    public java.util.List<TicketPorCobrarResponse> pendientes(@AuthenticationPrincipal EmpleadoAutenticado actual) {
+        return servicio.ticketsPorCobrar(actual);
+    }
+
     /** CU23. */
     @PostMapping("/tickets/{id}/anular")
     public TicketResponse anular(@PathVariable Long id, @Valid @RequestBody AnulacionTicketRequest datos,

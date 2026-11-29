@@ -1,4 +1,4 @@
-// FERRECORP · inventario (Sprint 2): productos, ingreso de mercadería, ajustes, kardex y proveedores.
+// FERRECORP · inventario (Sprint 2): productos, ingreso de mercadería, ajustes y proveedores (el kardex se quitó en C33).
 "use strict";
 
 (function () {
@@ -8,7 +8,6 @@
 
     const soles = (v) => v === null || v === undefined ? "—" : "S/ " + Number(v).toFixed(2);
     const fecha = (iso) => iso ? new Date(iso).toLocaleDateString("es-PE") : "—";
-    const fechaHora = (iso) => iso ? new Date(iso).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }) : "—";
     const numOVacio = (v) => v === "" || v === null || v === undefined ? null : Number(v);
     const hoy = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
@@ -110,7 +109,6 @@
                 caja.className = "acciones-fila";
                 caja.append(
                     botonMini("Editar", () => abrirProducto(p)),
-                    botonMini("Kardex", () => abrirKardex(p)),
                     botonMini("Ajustar", () => abrirAjuste(p)),
                     botonMini("Dar de baja", () => bajaProducto(p), true));
                 acc.appendChild(caja);
@@ -230,15 +228,14 @@
         e.preventDefault();
         const f = e.target;
         const cantidad = numOVacio(f.cantidad.value);
-        if (!cantidad || !f.motivo.value) {
-            alerta("aj-alerta", "Ingrese una cantidad distinta de cero y el motivo");
+        if (!cantidad) {
+            alerta("aj-alerta", "Ingrese una cantidad distinta de cero");
             return;
         }
         try {
             const m = await api("/api/inventario/ajustes", {
                 method: "POST",
-                body: { productoId: productoAjuste.id, sedeId: esGeneral ? sedeActual : null, cantidad,
-                        motivo: f.motivo.value, observacion: f.observacion.value.trim() || null }
+                body: { productoId: productoAjuste.id, sedeId: esGeneral ? sedeActual : null, cantidad }
             });
             $("dlg-ajuste").close();
             avisar(`Ajuste registrado. Nuevo stock: ${m.stockResultante}`);
@@ -247,36 +244,6 @@
             alerta("aj-alerta", err.message);
         }
     });
-
-    // ---------- Kardex (HU2.10) ----------
-    const TIPOS = { INGRESO: "Ingreso", VENTA: "Venta", ANULACION_VENTA: "Anulación", DEVOLUCION: "Devolución", AJUSTE: "Ajuste" };
-    const MOTIVOS = { CONTEO_FISICO: "Conteo físico", MERMA: "Merma", ROTURA: "Rotura", ROBO: "Robo", OTRO: "Otro" };
-
-    async function abrirKardex(p) {
-        $("kx-producto").textContent = `${p.codigo} ${p.nombre} · stock actual: ${p.stock} · costo promedio: ${soles(p.costoPromedio)}`;
-        const cuerpo = $("tabla-kardex");
-        cuerpo.replaceChildren();
-        try {
-            const lista = await api(`/api/inventario/kardex?productoId=${p.id}${esGeneral ? "&sedeId=" + sedeActual : ""}`);
-            lista.forEach(m => {
-                const tr = document.createElement("tr");
-                const tipo = document.createElement("td");
-                const s = document.createElement("span");
-                s.className = "tipo";
-                s.textContent = TIPOS[m.tipo];
-                tipo.appendChild(s);
-                const motivo = [MOTIVOS[m.motivo], m.observacion].filter(Boolean).join(" · ") || "—";
-                tr.append(td(fechaHora(m.fecha)), tipo,
-                    td((m.cantidad > 0 ? "+" : "") + m.cantidad, "num " + (m.cantidad > 0 ? "positivo" : "negativo")),
-                    td(String(m.stockResultante), "num"), td(soles(m.costoUnitario), "num"), td(motivo), td(m.empleado));
-                cuerpo.appendChild(tr);
-            });
-            $("kardex-vacio").hidden = lista.length > 0;
-            $("dlg-kardex").showModal();
-        } catch (err) {
-            avisar(err.message, "error");
-        }
-    }
 
     // ================= Ingreso de mercadería (CU26, HU2.8) =================
     async function prepararIngreso() {

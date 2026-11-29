@@ -1,8 +1,6 @@
 package com.ferrecorp.dto;
 
 import com.ferrecorp.model.IngresoMercaderia;
-import com.ferrecorp.model.MovimientoStock;
-import com.ferrecorp.model.MovimientoStock.Motivo;
 import com.ferrecorp.model.Producto;
 import com.ferrecorp.model.Proveedor;
 import jakarta.validation.constraints.*;
@@ -143,24 +141,15 @@ public final class InventarioDtos {
                                             BigDecimal precioVenta, List<String> advertencias) {
     }
 
-    // ---------- Ajuste y kardex (C18) ----------
+    // ---------- Ajuste de inventario (C18; sin kardex desde C33) ----------
 
     public record AjusteRequest(
             @NotNull(message = "Seleccione el producto") Long productoId,
             Long sedeId,
-            @NotNull(message = "Ingrese la cantidad a ajustar") Integer cantidad,
-            @NotNull(message = "Seleccione el motivo del ajuste") Motivo motivo,
-            @Size(max = 200, message = "La observación admite como máximo 200 caracteres") String observacion) {
+            @NotNull(message = "Ingrese la cantidad a ajustar") Integer cantidad) {
     }
 
-    public record MovimientoResponse(Long id, LocalDateTime fecha, MovimientoStock.Tipo tipo, int cantidad,
-                                     int stockResultante, BigDecimal costoUnitario, Motivo motivo,
-                                     String observacion, String empleado) {
-
-        public static MovimientoResponse de(MovimientoStock m) {
-            return new MovimientoResponse(m.getId(), m.getFecha(), m.getTipo(), m.getCantidad(),
-                    m.getStockResultante(), m.getCostoUnitario(), m.getMotivo(), m.getObservacion(),
-                    m.getEmpleado().getNombres());
-        }
+    /** Resultado del ajuste: el stock con que quedó el producto en la sede. */
+    public record AjusteResponse(Long productoId, Long sedeId, int cantidad, int stockResultante) {
     }
 }

@@ -33,19 +33,17 @@ public class DevolucionService {
     private final NotaCreditoRepository notas;
     private final SerieComprobanteRepository series;
     private final StockSedeRepository stocks;
-    private final InventarioService inventarioService;
     private final ConfiguracionService configuracion;
 
     public DevolucionService(VentaRepository ventas, ComprobanteRepository comprobantes, DevolucionRepository devoluciones,
                              NotaCreditoRepository notas, SerieComprobanteRepository series, StockSedeRepository stocks,
-                             InventarioService inventarioService, ConfiguracionService configuracion) {
+                             ConfiguracionService configuracion) {
         this.ventas = ventas;
         this.comprobantes = comprobantes;
         this.devoluciones = devoluciones;
         this.notas = notas;
         this.series = series;
         this.stocks = stocks;
-        this.inventarioService = inventarioService;
         this.configuracion = configuracion;
     }
 
@@ -107,8 +105,6 @@ public class DevolucionService {
             s.setCostoPromedio(ReglasInventario.nuevoCostoPromedio(s.getStock(), s.getCostoPromedio(), cantidad, d.getCostoUnitario()));
             s.setStock(s.getStock() + cantidad);
             stocks.save(s);
-            inventarioService.registrarMovimiento(productoId, sedeId, MovimientoStock.Tipo.DEVOLUCION, cantidad, s.getStock(),
-                    d.getCostoUnitario(), null, dev.getMotivo(), v.getId(), encargado);
         }
 
         // Monto sin IGV con el mismo criterio que el ticket (PS3-5).

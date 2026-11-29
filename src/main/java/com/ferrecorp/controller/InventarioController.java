@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Ingresos de mercadería, ajustes y kardex, solo para el Encargado (CU26, C18, RNF05). */
+/** Ingresos de mercadería y ajustes, solo para el Encargado (CU26, C18, RNF05). El kardex se quitó en C33. */
 @RestController
 @RequestMapping("/api/inventario")
 public class InventarioController {
@@ -45,16 +45,8 @@ public class InventarioController {
     /** C18. */
     @PostMapping("/ajustes")
     @ResponseStatus(HttpStatus.CREATED)
-    public MovimientoResponse ajustar(@Valid @RequestBody AjusteRequest datos,
+    public AjusteResponse ajustar(@Valid @RequestBody AjusteRequest datos,
                                       @AuthenticationPrincipal EmpleadoAutenticado actual) {
         return servicio.ajustar(datos, actual);
-    }
-
-    /** HU2.10. */
-    @GetMapping("/kardex")
-    public List<MovimientoResponse> kardex(@RequestParam Long productoId,
-                                           @RequestParam(required = false) Long sedeId,
-                                           @AuthenticationPrincipal EmpleadoAutenticado actual) {
-        return servicio.kardex(productoId, sedeId, actual);
     }
 }

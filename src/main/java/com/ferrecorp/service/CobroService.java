@@ -33,20 +33,17 @@ public class CobroService {
     private final EmpleadoRepository empleados;
     private final SesionCajaService sesionCajaService;
     private final ComprobanteService comprobanteService;
-    private final InventarioService inventarioService;
     private final ConfiguracionService configuracion;
 
     public CobroService(TicketPedidoRepository tickets, StockSedeRepository stocks, VentaRepository ventas,
                         EmpleadoRepository empleados, SesionCajaService sesionCajaService,
-                        ComprobanteService comprobanteService, InventarioService inventarioService,
-                        ConfiguracionService configuracion) {
+                        ComprobanteService comprobanteService, ConfiguracionService configuracion) {
         this.tickets = tickets;
         this.stocks = stocks;
         this.ventas = ventas;
         this.empleados = empleados;
         this.sesionCajaService = sesionCajaService;
         this.comprobanteService = comprobanteService;
-        this.inventarioService = inventarioService;
         this.configuracion = configuracion;
     }
 
@@ -66,6 +63,17 @@ public class CobroService {
             case ANULADO -> "El ticket está anulado" + (t.getMotivoAnulacion() == null ? "" : ": " + t.getMotivoAnulacion());
         };
         return new TicketCajaResponse(TicketResponse.de(t), t.getEstado() == TicketPedido.Estado.PENDIENTE, mensaje);
+    }
+
+    /**
+     * C32: todos los tickets por cobrar de la sede del Cajero, por si el cliente no recuerda su número
+     * o el Cajero se confunde al escribirlo. Requiere la caja abierta, igual que buscar por número.
+     */
+    @Transactional(readOnly = true)
+    public List<TicketPorCobrarResponse> ticketsPorCobrar(EmpleadoAutenticado cajero) {
+        sesionCajaService.sesionActiva(cajero);
+        return tickets.findBySedeIdAndEstadoOrderByFechaCreacionAsc(cajero.sedeId(), TicketPedido.Estado.PENDIENTE)
+                .stream().map(TicketPorCobrarResponse::de).toList();
     }
 
     /** CU23: anular un ticket pendiente con motivo. El stock no cambia. */
@@ -137,14 +145,12 @@ public class CobroService {
         }
         v = ventas.saveAndFlush(v);
 
-        // RF27: descuenta el stock y deja el kardex VENTA (el costo promedio no cambia al vender).
+        // RF27: descuenta el stock (el costo promedio no cambia al vender).
         for (int i = 0; i < lineas.size(); i++) {
             StockSede s = bloqueados.get(i);
             int cantidad = lineas.get(i).getCantidad();
             s.setStock(s.getStock() - cantidad);
             stocks.save(s);
-            inventarioService.registrarMovimiento(s.getProductoId(), sedeId, MovimientoStock.Tipo.VENTA, -cantidad,
-                    s.getStock(), s.getCostoPromedio(), null, null, v.getId(), cajero);
         }
 
         t.setEstado(TicketPedido.Estado.PAGADO); // CU07 7

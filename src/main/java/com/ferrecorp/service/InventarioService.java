@@ -14,8 +14,8 @@ import java.time.ZoneId;
 import java.util.List;
 
 /**
- * Movimientos de stock: ingreso de mercadería (CU26), ajustes (C18) y kardex.
- * Todo cambio de stock bloquea la fila de {@code stock_sede} y deja una línea en el kardex.
+ * Movimientos de stock: ingreso de mercadería (CU26) y ajustes (C18).
+ * Todo cambio de stock bloquea la fila de {@code stock_sede} (RNF06). El kardex se quitó en C33.
  */
 @Service
 public class InventarioService {
@@ -30,13 +30,10 @@ public class InventarioService {
     private final ProductoRepository productos;
     private final StockSedeRepository stocks;
     private final IngresoMercaderiaRepository ingresos;
-    private final MovimientoStockRepository movimientos;
-    private final EmpleadoRepository empleados;
 
     public InventarioService(ProductoService productoService, ProveedorService proveedorService, SedeService sedeService,
                              ConfiguracionService configuracion, ProductoRepository productos, StockSedeRepository stocks,
-                             IngresoMercaderiaRepository ingresos, MovimientoStockRepository movimientos,
-                             EmpleadoRepository empleados) {
+                             IngresoMercaderiaRepository ingresos) {
         this.productoService = productoService;
         this.proveedorService = proveedorService;
         this.sedeService = sedeService;
@@ -44,8 +41,6 @@ public class InventarioService {
         this.productos = productos;
         this.stocks = stocks;
         this.ingresos = ingresos;
-        this.movimientos = movimientos;
-        this.empleados = empleados;
     }
 
     /** HU2.8: muestra cómo quedarían el stock, el costo promedio y el PVP sugerido, sin guardar nada. */
@@ -64,7 +59,7 @@ public class InventarioService {
                 avisosBajoCosto(precio, producto.getPrecioMayorista(), nuevoPromedio, sede.getNombre()));
     }
 
-    /** CU26: suma el stock de la sede, recalcula el costo promedio (D4) y registra el ingreso y el kardex. */
+    /** CU26: suma el stock de la sede, recalcula el costo promedio (D4) y registra el ingreso. */
     @Transactional
     public IngresoRegistradoResponse registrarIngreso(IngresoRequest d, EmpleadoAutenticado actor) {
         Producto producto = productoService.activo(d.productoId());
@@ -93,9 +88,6 @@ public class InventarioService {
         ingreso.setEmpleadoId(actor.id());
         ingreso = ingresos.save(ingreso);
 
-        registrarMovimiento(producto.getId(), sede.getId(), MovimientoStock.Tipo.INGRESO, d.cantidad(),
-                stock.getStock(), d.costoUnitario(), null, null, ingreso.getId(), actor);
-
         BigDecimal sugerido = pvpSugerido(nuevoPromedio, producto);
 
         // HU2.8: el Encargado decide si actualiza el precio de venta (RN02: solo él fija los precios).
@@ -119,9 +111,9 @@ public class InventarioService {
                 avisosBajoCosto(producto.getPrecioVenta(), producto.getPrecioMayorista(), nuevoPromedio, sede.getNombre()));
     }
 
-    /** C18: ajuste de inventario con motivo. El stock nunca queda bajo cero (RNF06). */
+    /** C18 / C33: ajuste de inventario. El stock nunca queda bajo cero (RNF06). Ya no deja registro (sin kardex). */
     @Transactional
-    public MovimientoResponse ajustar(AjusteRequest d, EmpleadoAutenticado actor) {
+    public AjusteResponse ajustar(AjusteRequest d, EmpleadoAutenticado actor) {
         if (d.cantidad() == 0) {
             throw new NegocioException(HttpStatus.BAD_REQUEST, "La cantidad del ajuste no puede ser cero");
         }
@@ -137,23 +129,8 @@ public class InventarioService {
         stock.setStock(resultante);
         stocks.save(stock);
 
-        // Un ajuste usa el costo promedio vigente y no lo cambia (modelo de datos, 3.2).
-        MovimientoStock m = registrarMovimiento(producto.getId(), sede.getId(), MovimientoStock.Tipo.AJUSTE,
-                d.cantidad(), resultante, stock.getCostoPromedio(), d.motivo(),
-                d.observacion() == null || d.observacion().isBlank() ? null : d.observacion().trim(), null, actor);
-        return MovimientoResponse.de(m);
-    }
-
-    /** HU2.10: kardex de un producto en una sede. */
-    @Transactional(readOnly = true)
-    public List<MovimientoResponse> kardex(Long productoId, Long sedeId, EmpleadoAutenticado actor) {
-        Sede sede = sedeService.resolverSede(actor, sedeId);
-        if (!productos.existsById(productoId)) {
-            throw new NegocioException(HttpStatus.NOT_FOUND, "El producto no existe");
-        }
-        return movimientos.findByProductoIdAndSedeIdOrderByFechaDescIdDesc(productoId, sede.getId()).stream()
-                .map(MovimientoResponse::de)
-                .toList();
+        // Un ajuste no cambia el costo promedio (modelo de datos, 3.2).
+        return new AjusteResponse(producto.getId(), sede.getId(), d.cantidad(), resultante);
     }
 
     /** Historial de ingresos de la sede (CU26 post condición). */
@@ -182,23 +159,5 @@ public class InventarioService {
     private BigDecimal pvpSugerido(BigDecimal costo, Producto producto) {
         BigDecimal igv = configuracion.decimal(ConfiguracionService.IGV_TASA, IGV_POR_DEFECTO);
         return ReglasInventario.pvpSugerido(costo, producto.getMargenUtilidad(), igv);
-    }
-
-    /** Línea del kardex. También la usa el cobro (tipo VENTA). */
-    MovimientoStock registrarMovimiento(Long productoId, Long sedeId, MovimientoStock.Tipo tipo, int cantidad,
-                                                int resultante, BigDecimal costo, MovimientoStock.Motivo motivo,
-                                                String observacion, Long referenciaId, EmpleadoAutenticado actor) {
-        MovimientoStock m = new MovimientoStock();
-        m.setProductoId(productoId);
-        m.setSedeId(sedeId);
-        m.setTipo(tipo);
-        m.setCantidad(cantidad);
-        m.setStockResultante(resultante);
-        m.setCostoUnitario(costo);
-        m.setMotivo(motivo);
-        m.setObservacion(observacion);
-        m.setReferenciaId(referenciaId);
-        m.setEmpleado(empleados.getReferenceById(actor.id()));
-        return movimientos.save(m);
     }
 }

@@ -1,5 +1,6 @@
 package com.ferrecorp.controller;
 
+import com.ferrecorp.dto.Dtos.CambioPasswordRequest;
 import com.ferrecorp.dto.Dtos.EmpleadoResponse;
 import com.ferrecorp.dto.Dtos.RegistroEmpleadoRequest;
 import com.ferrecorp.security.EmpleadoAutenticado;
@@ -35,6 +36,15 @@ public class EmpleadoController {
     public EmpleadoResponse registrar(@Valid @RequestBody RegistroEmpleadoRequest datos,
                                       @AuthenticationPrincipal EmpleadoAutenticado actual) {
         return servicio.registrar(datos, actual);
+    }
+
+    /** C35: el Encargado general cambia la contraseña de un empleado, confirmando la suya. */
+    @PatchMapping("/{id}/password")
+    public EmpleadoResponse cambiarPassword(@PathVariable Long id, @Valid @RequestBody CambioPasswordRequest datos,
+                                            @AuthenticationPrincipal EmpleadoAutenticado actual,
+                                            jakarta.servlet.http.HttpServletRequest peticion) {
+        return servicio.cambiarPassword(id, datos.passwordEncargado(), datos.nuevaPassword(), actual,
+                peticion.getRemoteAddr());
     }
 
     /** CU19: dar de baja. La confirmación (paso 2) la pide la pantalla antes de llamar aquí. */

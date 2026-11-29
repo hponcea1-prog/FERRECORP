@@ -9,6 +9,7 @@
 > - V6: `devolucion`, `devolucion_detalle` y `gasto` (C26).
 > - V7: `padron_dni`, `padron_ruc` y el origen `SIMULADO` en `cliente` (C27, padrón local de consulta).
 > - V8: clave `yape_qr_ruta` en `configuracion` (C28, QR de Yape).
+> - V9: elimina `movimiento_stock`, el kardex (C33).
 >
 > Están en `src/main/resources/db/migration/` y Flyway las aplica al arrancar. Las demás tablas siguen como propuesta.
 > Se basa en `docs/informe-inso.md`, en las decisiones D1–D6 de `CLAUDE.md` y en los cambios C07–C19 de `docs/cambios-realizados.md`.
@@ -35,7 +36,7 @@ Hay 22 tablas, agrupadas en 7 módulos:
 | Módulo | Tablas | Origen |
 |---|---|---|
 | **Organización** | `sede`, `empleado` | RF01–RF03, RF35–RF37, C09 |
-| **Inventario** | `producto`, `stock_sede`, `proveedor`, `ingreso_mercaderia`, `movimiento_stock` | RF04–RF09, D4, D5, C11–C13 |
+| **Inventario** | `producto`, `stock_sede`, `proveedor`, `ingreso_mercaderia` (el kardex `movimiento_stock` se eliminó en V9, C33) | RF04–RF09, D4, D5, C11–C13 |
 | **Clientes** | `cliente` | RF10–RF11, RF14–RF15, CU27–CU28 |
 | **Pedido** | `ticket_pedido`, `ticket_detalle` | RF12–RF18, RF21, C07 |
 | **Caja y venta** | `caja`, `sesion_caja`, `caja_pausa`, `venta`, `venta_detalle`, `serie_comprobante`, `comprobante` | RF19–RF29, C08–C10 |
@@ -70,7 +71,6 @@ erDiagram
     producto ||--o{ ticket_detalle : ""
     producto ||--o{ venta_detalle : ""
     producto ||--o{ ingreso_mercaderia : ""
-    producto ||--o{ movimiento_stock : ""
     proveedor ||--o{ ingreso_mercaderia : abastece
 
     empleado ||--o{ ticket_pedido : "genera (vendedor)"
@@ -163,15 +163,14 @@ Precio sugerido: `PVP = costo_promedio × (1 + margen_utilidad/100) × 1.18`. El
 | fecha_vencimiento | **opcional**, por ingreso: cada lote puede vencer en otra fecha (C13) |
 | fecha_ingreso, empleado_id, fecha_registro | lo registra el **Encargado** (RNF05) |
 
-**`movimiento_stock`** (kardex) — P4 ✔, C18
-`producto_id`, `sede_id`, `tipo` (INGRESO, VENTA, ANULACION_VENTA, DEVOLUCION, AJUSTE), `cantidad` (+/−), `stock_resultante`, `costo_unitario`, `motivo`, `referencia_id`, `empleado_id`, `fecha`.
+~~**`movimiento_stock`** (kardex)~~ — **eliminada en V9 (C33)** a pedido del usuario. Ya no hay historial de movimientos de stock.
 
 **El stock no se edita a mano** (C18): el formulario del producto no tiene un campo de stock. El stock solo cambia por:
-- ingresos de mercadería;
-- ventas, anulaciones y devoluciones;
-- **ajustes de inventario** (`tipo = AJUSTE`), hechos solo por el Encargado.
+- ingresos de mercadería (quedan en `ingreso_mercaderia`);
+- ventas, anulaciones y devoluciones (quedan en `venta`, `venta_detalle` y `devolucion`);
+- **ajustes de inventario**, hechos solo por el Encargado. Desde C33 **no dejan registro**: ni motivo, ni usuario, ni fecha.
 
-Cada ajuste exige un motivo: `CONTEO_FISICO`, `MERMA`, `ROTURA`, `ROBO` u `OTRO`. Un ajuste positivo usa el costo promedio vigente.
+Un ajuste no cambia el costo promedio.
 
 ### 3.3 Clientes
 

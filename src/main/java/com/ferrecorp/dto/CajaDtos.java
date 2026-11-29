@@ -123,6 +123,18 @@ public final class CajaDtos {
     }
 
     /** Respuesta del ticket buscado por el cajero (CU20). */
+    /** C32: un ticket pendiente en la lista del Cajero (sin el detalle de productos). */
+    public record TicketPorCobrarResponse(Long id, String numero, LocalDateTime fechaCreacion, String vendedor,
+                                          String cliente, String tipoComprobante, BigDecimal total) {
+
+        public static TicketPorCobrarResponse de(TicketPedido t) {
+            String cliente = t.getCliente() == null ? "Clientes varios"
+                    : t.getCliente().getNumeroDocumento() + " " + t.getCliente().getNombreRazonSocial();
+            return new TicketPorCobrarResponse(t.getId(), t.getNumero(), t.getFechaCreacion(), t.getVendedor().getNombres(),
+                    cliente, t.getTipoComprobante().name(), t.getTotal());
+        }
+    }
+
     public record TicketCajaResponse(TicketResponse ticket, boolean cobrable, String mensaje) {
     }
 

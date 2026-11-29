@@ -74,7 +74,10 @@
     const botones = {};
     // Abre una vista desde otro módulo (por ejemplo, una alerta del dashboard).
     window.Panel.ir = (id) => { if (botones[id]) mostrarVista(...botones[id]); };
-    MENUS[yo.rol].forEach(opcion => {
+    // C36: el Encargado general (de todas las sedes) no usa «Clientes» ni «Ingreso de mercadería»;
+    // esas opciones quedan para los Encargados de cada sede.
+    const SOLO_ENCARGADO_DE_SEDE = ["clientes", "ingresos"];
+    MENUS[yo.rol].filter(o => !(esGeneral && SOLO_ENCARGADO_DE_SEDE.includes(o.id))).forEach(opcion => {
         const b = document.createElement("button");
         b.type = "button";
         b.textContent = opcion.texto;
@@ -135,14 +138,26 @@
                 tr.append(celda(e.nombres), celda(e.usuario, "mono"), celda(ROLES[e.rol]),
                     celda(e.sedeNombre), celdaEstado(e.activo));
                 const acciones = document.createElement("td");
+                const grupo = document.createElement("div");
+                grupo.className = "acciones-fila";
+                // C35: solo el Encargado general cambia contraseñas (de empleados activos, incluida la suya).
+                if (esGeneral && e.activo) {
+                    const c = document.createElement("button");
+                    c.type = "button";
+                    c.className = "btn-mini";
+                    c.textContent = "Cambiar contraseña";
+                    c.addEventListener("click", () => pedirCambioPassword(e));
+                    grupo.appendChild(c);
+                }
                 if (e.activo && e.id !== yo.id) {
                     const b = document.createElement("button");
                     b.type = "button";
                     b.className = "btn btn-peligro";
                     b.textContent = "Dar de baja";
                     b.addEventListener("click", () => pedirBaja(e));
-                    acciones.appendChild(b);
+                    grupo.appendChild(b);
                 }
+                acciones.appendChild(grupo);
                 tr.appendChild(acciones);
                 cuerpo.appendChild(tr);
             });
@@ -160,11 +175,10 @@
         cargarEmpleados();
     });
 
-    // Opciones de sede según el rol elegido y el alcance del Encargado (T3).
+    // Sedes que puede elegir quien registra: el general, cualquiera activa; el de sede, solo la suya (C37).
     let sedesCache = [];
     function llenarSedes() {
         const select = $("emp-sede");
-        const rol = $("emp-rol").value;
         select.replaceChildren();
         if (!esGeneral) {
             select.append(new Option(yo.sedeNombre, yo.sedeId));
@@ -172,11 +186,10 @@
             return;
         }
         select.disabled = false;
-        if (rol === "ENCARGADO") select.append(new Option("Todas las sedes", ""));
-        else select.append(new Option("Seleccione…", ""));
+        // C37: no se ofrece «Todas las sedes»: el único Encargado general es el que crea el sistema.
+        select.append(new Option("Seleccione…", ""));
         sedesCache.filter(s => s.activo).forEach(s => select.append(new Option(s.nombre, s.id)));
     }
-    $("emp-rol").addEventListener("change", llenarSedes);
 
     $("btn-nuevo-empleado").addEventListener("click", async () => {
         $("form-empleado").reset();
@@ -214,6 +227,46 @@
             if (err.message === "El usuario ya existe") f.usuario.select();
         }
     });
+
+    // ---------- C35: cambiar la contraseña de un empleado (Encargado general) ----------
+    // Las contraseñas no se pueden ver: se guardan cifradas con bcrypt (informe, Seguridad).
+    let empleadoPassword = null;
+    function pedirCambioPassword(empleado) {
+        empleadoPassword = empleado;
+        $("form-password").reset();
+        $("pw-nueva").type = "password";
+        $("pw-mostrar").textContent = "Mostrar";
+        alertaEn("pw-alerta", "");
+        $("pw-empleado").textContent = `${empleado.nombres} (${empleado.usuario})`
+            + (empleado.id === yo.id ? " · es su propia cuenta" : " · se cerrará su sesión si la tiene abierta");
+        $("dlg-password").showModal();
+        $("pw-nueva").focus();
+    }
+    $("pw-mostrar").addEventListener("click", () => {
+        const ver = $("pw-nueva").type === "password";
+        $("pw-nueva").type = ver ? "text" : "password";
+        $("pw-mostrar").textContent = ver ? "Ocultar" : "Mostrar";
+    });
+    $("form-password").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const nueva = $("pw-nueva").value;
+        const mia = $("pw-mia").value;
+        if (nueva.length < 8) { alertaEn("pw-alerta", "La nueva contraseña debe tener al menos 8 caracteres"); return; }
+        if (!mia) { alertaEn("pw-alerta", "Ingrese su contraseña para confirmar"); return; }
+        try {
+            await api(`/api/empleados/${empleadoPassword.id}/password`, {
+                method: "PATCH", body: { passwordEncargado: mia, nuevaPassword: nueva }
+            });
+            $("dlg-password").close();
+            avisar(`Contraseña de ${empleadoPassword.nombres} cambiada. Entréguesela en persona.`);
+        } catch (err) {
+            alertaEn("pw-alerta", err.message); // «Su contraseña no es correcta», bloqueo por intentos
+            $("pw-mia").value = "";
+            $("pw-mia").focus();
+        }
+    });
+    // Al cerrar el diálogo (por cualquier vía) no quedan contraseñas escritas en la página.
+    $("dlg-password").addEventListener("close", () => $("form-password").reset());
 
     let pendienteBaja = null;
     function pedirBaja(empleado) {

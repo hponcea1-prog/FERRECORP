@@ -30,7 +30,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain cadenaSeguridad(HttpSecurity http, JwtService jwtService,
-                                               EmpleadoRepository empleados) throws Exception {
+                                               EmpleadoRepository empleados, SesionesActivas sesiones) throws Exception {
         http
                 // La API no usa cookies de sesión: el token viaja en la cabecera, así que no aplica CSRF.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -51,7 +51,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(rutas -> rutas
                         // Pantallas y recursos estáticos: la protección real está en la API.
                         .requestMatchers(HttpMethod.GET, "/", "/*.html", "/css/**", "/js/**", "/img/**", "/favicon.ico").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout").permitAll()
                         .requestMatchers("/error").permitAll()
                         // RNF05: empleados, sedes e inventario (incluido el ingreso de mercadería) son solo del Encargado.
                         .requestMatchers("/api/empleados/**", "/api/sedes/**", "/api/productos/**",
@@ -75,7 +75,7 @@ public class SecurityConfig {
                         .accessDeniedHandler((req, res, ex) ->
                                 escribirError(res, HttpServletResponse.SC_FORBIDDEN,
                                         "No tiene permiso para usar esta opción")))
-                .addFilterBefore(new JwtFiltro(jwtService, empleados), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtFiltro(jwtService, empleados, sesiones), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

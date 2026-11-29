@@ -288,3 +288,71 @@ Cada entrada indica qué decía el informe y cómo quedó en el código.
   - **Umbrales:** «sin ventas» se mide en 7, 15, 30, 60 o 90 días. Un comprobante es alerta si fue rechazado o sigue pendiente tras 3 intentos.
 - **Base de datos:** sin cambios. Solo consultas de lectura, agrupadas en MySQL.
 - **Detalle:** los montos por producto se calculan línea por línea y pueden diferir en céntimos del resumen por el redondeo del IGV.
+### C31 · Una sola sesión abierta por usuario (RF01, CU01, RNF04)
+- **Fecha:** 2026-11-29 · **Estado:** Implementado
+- **Antes:** el mismo usuario podía iniciar sesión a la vez en varios equipos o navegadores.
+- **Ahora:**
+  - Mientras un usuario tenga una sesión abierta, **otro inicio de sesión con los mismos datos se rechaza** con el aviso «Este usuario ya tiene una sesión abierta en otro equipo o navegador. Ciérrela allí o espere N minuto(s) sin actividad» (HTTP 409).
+  - **Cuándo se libera el usuario:**
+    - al pulsar «Cerrar sesión», o cuando el sistema cierra la sesión por inactividad (el navegador avisa al servidor: `POST /api/auth/logout`);
+    - si se cierra el navegador sin cerrar sesión, a los **5 minutos sin actividad** (RNF04, el mismo plazo configurable de siempre).
+  - Un token de otra sesión deja de servir.
+  - El aviso solo aparece con la contraseña correcta: con una errada se responde «Usuario o contraseña incorrectos», así nadie descubre qué usuarios están conectados.
+  - Las sesiones se guardan en memoria: al reiniciar el sistema, todas se cierran.
+
+### C32 · Lista de tickets por cobrar para el Cajero (CU20)
+- **Fecha:** 2026-11-29 · **Estado:** Implementado
+- **Antes (CU20):** el Cajero solo podía buscar el ticket escribiendo su número.
+- **Ahora:**
+  - La pantalla «Cobrar» muestra **todos los tickets pendientes de su sede**, del más antiguo al más reciente, con número, hora, cliente, vendedor, tipo y total. Así el Cajero no depende de que el cliente recuerde su número o de escribirlo bien.
+  - El botón **«Atender»** carga el ticket como si se hubiera buscado por número.
+  - La lista se actualiza sola cada 30 s y después de cada cobro o anulación.
+  - Igual que la búsqueda, necesita la caja abierta.
+
+### C33 · Eliminación del kardex (revierte HU2.10 y parte de C18)
+- **Fecha:** 2026-11-29 · **Estado:** Implementado; aprobado por el usuario sabiendo que se pierden datos.
+- **Antes:**
+  - Cada cambio de stock (ingreso, venta, anulación, devolución y ajuste) dejaba una línea en `movimiento_stock`, con su usuario, fecha y motivo.
+  - El Encargado lo consultaba con el botón «Kardex».
+- **Ahora:**
+  - **Migración V9:** `DROP TABLE movimiento_stock`; se borraron sus 23 registros.
+  - Se quitaron el botón, el diálogo y la API (`/api/inventario/kardex`).
+  - Ventas, ingresos, anulaciones y devoluciones siguen guardados en sus propias tablas.
+  - **Los ajustes de inventario ya no dejan constancia** de quién, cuándo ni por qué se hicieron. El formulario de ajuste solo pide la cantidad.
+
+### C34 · Ajustes de pantalla: QR de Yape y comprobante de 80 mm (C28, CU10)
+- **Fecha:** 2026-11-29 · **Estado:** Implementado
+- **QR de Yape:**
+  - **Antes:** la imagen vertical (980 × 1600) se encogía en un cuadro de 200 × 200 y el QR quedaba diminuto.
+  - **Ahora:** se muestra completa, en vertical (220 × 360), con el botón **«Ampliar QR para el cliente»** (o clic en la imagen) para verla a pantalla completa junto al monto.
+- **Comprobante impreso:**
+  - **Antes:** se imprimía oculto el resto de la página, que seguía ocupando espacio (hojas en blanco, ticket corrido).
+  - **Ahora:** se imprime solo el ticket o comprobante, en papel de **80 mm** (área útil de 72 mm, sin márgenes), con letra ajustada. Vale también para el ticket de pedido del Vendedor.
+### C35 · El Encargado general cambia contraseñas de empleados (RF35–RF37; informe, Seguridad)
+- **Fecha:** 2026-11-29 · **Estado:** Implementado
+- **Pedido:** que el «Administrador_Ferrecorp» pueda **ver** y cambiar la contraseña de los usuarios, volviendo a escribir la suya.
+- **Decisión:**
+  - **Ver no es posible.** El informe exige guardar las contraseñas cifradas con bcrypt, que no se puede revertir: ni el sistema puede leerlas. Guardarlas legibles contradice el informe y expone todas las claves. El usuario eligió **cambiarlas**.
+- **Ahora:**
+  - En **Empleados**, el **Encargado general** (no el de sede) tiene el botón **«Cambiar contraseña»** para cada empleado activo, incluida su propia cuenta.
+  - Escribe la nueva contraseña (mínimo 8 caracteres, P-S1a), que puede **mostrar** mientras la escribe para dársela al empleado.
+  - **Debe confirmar con su propia contraseña.** Los fallos cuentan para el bloqueo por intentos de C29 (5 fallos, 15 minutos).
+  - La nueva se guarda con bcrypt. Si el empleado tenía una sesión abierta, **se cierra** (C31) y debe entrar con la nueva.
+  - El registro del servidor anota qué empleado cambió y quién lo hizo (por id), nunca la contraseña.
+  - No hay cambios en la base de datos.
+### C36 · Menú del Encargado general sin «Clientes» ni «Ingreso de mercadería»
+- **Fecha:** 2026-11-29 · **Estado:** Implementado
+- **Antes:** todos los Encargados veían las mismas opciones del menú.
+- **Ahora:**
+  - El **Encargado general** (de todas las sedes, por ejemplo «Administrador_Ferrecorp») ya no ve **Clientes** ni **Ingreso de mercadería**: no los usa.
+  - Los **Encargados de sede** las siguen teniendo y siguen registrando los ingresos de su sede (CU26).
+  - Es un cambio solo de menú: los permisos del servidor no cambiaron.
+### C37 · Un solo Encargado general (T3)
+- **Fecha:** 2026-11-29 · **Estado:** Implementado
+- **Antes (T3):** al registrar un Encargado se podía elegir «Todas las sedes», con lo que se creaba **otro Encargado general**.
+- **Ahora:**
+  - **Todo empleado nuevo debe tener sede**, también los Encargados.
+  - El único Encargado general (sin sede) es el que crea el sistema al instalarse (`FERRECORP_ADMIN_USER`, hoy «Administrador_Ferrecorp»).
+  - El formulario ya no ofrece «Todas las sedes» y el servidor rechaza un registro sin sede con «Seleccione la sede del empleado».
+  - El general sigue pudiendo registrar Encargados **de sede**.
+- **Dato existente:** «User_Admi_Esperanza» se creó antes como Encargado sin sede, pero está **dado de baja** y no puede iniciar sesión. No se modificó.

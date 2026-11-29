@@ -8,7 +8,6 @@ import com.ferrecorp.security.EmpleadoAutenticado;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -33,8 +32,6 @@ class InventarioServiceTest {
     @Mock ProductoRepository productos;
     @Mock StockSedeRepository stocks;
     @Mock IngresoMercaderiaRepository ingresos;
-    @Mock MovimientoStockRepository movimientos;
-    @Mock EmpleadoRepository empleados;
 
     InventarioService servicio;
     final EmpleadoAutenticado encargado = new EmpleadoAutenticado(1L, "admin", Rol.ENCARGADO, 10L);
@@ -45,7 +42,7 @@ class InventarioServiceTest {
     @BeforeEach
     void preparar() {
         servicio = new InventarioService(productoService, proveedorService, sedeService, configuracion,
-                productos, stocks, ingresos, movimientos, empleados);
+                productos, stocks, ingresos);
         producto = new Producto();
         producto.setId(5L);
         producto.setCodigo("P0005");
@@ -64,8 +61,6 @@ class InventarioServiceTest {
         lenient().when(sedeService.resolverSede(any(), any())).thenReturn(sede);
         lenient().when(stocks.bloquear(5L, 10L)).thenReturn(Optional.of(stock));
         lenient().when(configuracion.decimal(anyString(), any())).thenReturn(new BigDecimal("0.18"));
-        lenient().when(movimientos.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        lenient().when(empleados.getReferenceById(1L)).thenReturn(new Empleado());
     }
 
     private IngresoRequest ingreso(int cantidad, String costo, LocalDate fecha, boolean actualizar, String precio) {
@@ -74,7 +69,7 @@ class InventarioServiceTest {
     }
 
     @Test
-    void ingresoSumaStockRecalculaPromedioYRegistraKardex() {
+    void ingresoSumaStockYRecalculaPromedio() {
         Proveedor prov = new Proveedor();
         prov.setNombre("Prov");
         when(proveedorService.activo(3L)).thenReturn(prov);
@@ -86,12 +81,7 @@ class InventarioServiceTest {
         assertThat(stock.getCostoPromedio()).isEqualByComparingTo("6.5000");   // (10×5 + 30×7) / 40
         assertThat(r.mensaje()).isEqualTo("Ingreso registrado. Nuevo stock: 40");
         assertThat(r.pvpSugerido()).isEqualByComparingTo("9.97");             // 6.50 × 1.30 × 1.18 = 9.971
-
-        ArgumentCaptor<MovimientoStock> mov = ArgumentCaptor.forClass(MovimientoStock.class);
-        verify(movimientos).save(mov.capture());
-        assertThat(mov.getValue().getTipo()).isEqualTo(MovimientoStock.Tipo.INGRESO);
-        assertThat(mov.getValue().getCantidad()).isEqualTo(30);
-        assertThat(mov.getValue().getStockResultante()).isEqualTo(40);
+        verify(ingresos).save(any());            // el ingreso queda en su propia tabla
         verify(stocks).crearSiNoExiste(5L, 10L); // PS2-8
         assertThat(producto.getPrecioVenta()).isNull(); // no se tocó el precio
         assertThat(r.advertencias()).isEmpty();          // sin precio no hay aviso
@@ -131,21 +121,25 @@ class InventarioServiceTest {
 
     @Test
     void ajusteNoDejaElStockEnNegativo() {
-        var ajuste = new AjusteRequest(5L, null, -11, MovimientoStock.Motivo.ROTURA, null);
+        var ajuste = new AjusteRequest(5L, null, -11);
         assertThatThrownBy(() -> servicio.ajustar(ajuste, encargado))
                 .hasMessage("El ajuste dejaría el stock en negativo (stock actual: 10)");
         verify(stocks, never()).save(any());
-        verify(movimientos, never()).save(any());
     }
 
     @Test
-    void ajusteRestaConMotivoYUsaElCostoPromedioVigente() {
-        var m = servicio.ajustar(new AjusteRequest(5L, null, -2, MovimientoStock.Motivo.ROTURA, "Caída"), encargado);
+    void ajusteRestaYNoCambiaElCostoPromedio() {
+        var r = servicio.ajustar(new AjusteRequest(5L, null, -2), encargado);
 
         assertThat(stock.getStock()).isEqualTo(8);
         assertThat(stock.getCostoPromedio()).isEqualByComparingTo("5.0000"); // el ajuste no cambia el promedio
-        assertThat(m.tipo()).isEqualTo(MovimientoStock.Tipo.AJUSTE);
-        assertThat(m.motivo()).isEqualTo(MovimientoStock.Motivo.ROTURA);
-        assertThat(m.costoUnitario()).isEqualByComparingTo("5.0000");
+        assertThat(r.stockResultante()).isEqualTo(8);
+        assertThat(r.cantidad()).isEqualTo(-2);
+    }
+
+    @Test
+    void ajusteEnCeroSeRechaza() {
+        assertThatThrownBy(() -> servicio.ajustar(new AjusteRequest(5L, null, 0), encargado))
+                .hasMessage("La cantidad del ajuste no puede ser cero");
     }
 }

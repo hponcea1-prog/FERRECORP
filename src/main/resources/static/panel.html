@@ -638,7 +638,7 @@
                 <div class="encabezado">
                     <div>
                         <h2>Cobrar ticket</h2>
-                        <p>Ingrese el número del ticket. Para los de hoy basta el correlativo (ej. 7).</p>
+                        <p>Ingrese el número del ticket (para los de hoy basta el correlativo, ej. 7) o elíjalo en la lista de tickets por cobrar.</p>
                     </div>
                 </div>
                 <form id="form-buscar-ticket" class="buscador" role="search">
@@ -646,6 +646,21 @@
                     <button class="btn" type="submit">Buscar</button>
                 </form>
                 <div id="cb-alerta" class="alerta alerta-error" role="alert" hidden></div>
+
+                <!-- C32: tickets por cobrar de la sede -->
+                <div class="tarjeta cb-pendientes">
+                    <div class="db-cabecera">
+                        <h3>Tickets por cobrar <span id="cb-pend-cuenta" class="ayuda"></span></h3>
+                        <button id="cb-pend-actualizar" class="btn-mini" type="button">Actualizar</button>
+                    </div>
+                    <div class="tabla-caja">
+                        <table>
+                            <thead><tr><th>Ticket</th><th>Hora</th><th>Cliente</th><th>Vendedor</th><th>Tipo</th><th class="num">Total</th><th></th></tr></thead>
+                            <tbody id="cb-pend-tabla"></tbody>
+                        </table>
+                        <div id="cb-pend-vacio" class="vacio" hidden>No hay tickets por cobrar.</div>
+                    </div>
+                </div>
                 <div id="cb-ticket" class="ticket-rejilla" hidden>
                     <div class="tarjeta">
                         <h3 id="cb-titulo"></h3>
@@ -680,6 +695,7 @@
                                 <strong id="cb-yape-monto" class="yape-monto"></strong>
                                 <p class="ayuda">El cliente escanea el QR y escribe este monto. Confirme en su celular que el pago llegó
                                     y copie abajo el número de operación.</p>
+                                <button id="cb-yape-ampliar" class="btn" type="button" hidden>Ampliar QR para el cliente</button>
                             </div>
                         </div>
                         <div id="cb-tarjeta" hidden>
@@ -761,6 +777,30 @@
     </div>
 </dialog>
 
+<!-- C35: cambiar la contraseña de un empleado (solo Encargado general, confirmando la suya) -->
+<dialog id="dlg-password">
+    <form id="form-password" method="dialog" novalidate autocomplete="off">
+        <div class="dlg-cabecera"><h3>Cambiar contraseña</h3><p id="pw-empleado" class="ayuda"></p></div>
+        <div class="dlg-cuerpo">
+            <div id="pw-alerta" class="alerta alerta-error" role="alert" hidden></div>
+            <p class="ayuda">Por seguridad las contraseñas se guardan cifradas y nadie puede verlas, ni siquiera el sistema.
+                Escriba una nueva y entréguesela al empleado.</p>
+            <div class="campo"><label for="pw-nueva">Nueva contraseña del empleado</label>
+                <div class="campo-con-boton">
+                    <input id="pw-nueva" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+                    <button id="pw-mostrar" class="btn-mini" type="button">Mostrar</button>
+                </div>
+                <span class="ayuda">Mínimo 8 caracteres.</span></div>
+            <div class="campo"><label for="pw-mia">Su contraseña (para confirmar)</label>
+                <input id="pw-mia" type="password" maxlength="72" autocomplete="current-password" required></div>
+        </div>
+        <div class="dlg-pie">
+            <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn-primario" type="submit">Cambiar contraseña</button>
+        </div>
+    </form>
+</dialog>
+
 <!-- C09: registrar sede -->
 <dialog id="dlg-sede">
     <form id="form-sede" method="dialog" novalidate>
@@ -813,38 +853,12 @@
             <div id="aj-alerta" class="alerta alerta-error" role="alert" hidden></div>
             <div class="campo"><label for="aj-cantidad">Cantidad</label><input id="aj-cantidad" name="cantidad" type="number" step="1" required>
                 <span class="ayuda">Positiva para sumar, negativa para restar. Ej.: −2 por rotura.</span></div>
-            <div class="campo"><label for="aj-motivo">Motivo</label>
-                <select id="aj-motivo" name="motivo" required>
-                    <option value="">Seleccione…</option>
-                    <option value="CONTEO_FISICO">Conteo físico</option>
-                    <option value="MERMA">Merma</option>
-                    <option value="ROTURA">Rotura</option>
-                    <option value="ROBO">Robo</option>
-                    <option value="OTRO">Otro</option>
-                </select></div>
-            <div class="campo"><label for="aj-obs">Observación <span class="ayuda">(opcional)</span></label><input id="aj-obs" name="observacion" maxlength="200"></div>
         </div>
         <div class="dlg-pie">
             <button class="btn btn-texto" type="button" data-cerrar>Cancelar</button>
             <button class="btn btn-primario" type="submit">Registrar ajuste</button>
         </div>
     </form>
-</dialog>
-
-<!-- HU2.10: kardex -->
-<dialog id="dlg-kardex" class="dlg-ancho">
-    <div class="dlg-cabecera"><h3>Kardex</h3><p id="kx-producto" class="ayuda"></p></div>
-    <div class="dlg-cuerpo">
-        <div class="tabla-caja">
-            <table>
-                <thead><tr><th>Fecha</th><th>Tipo</th><th class="num">Cantidad</th><th class="num">Stock</th>
-                    <th class="num">Costo</th><th>Motivo</th><th>Usuario</th></tr></thead>
-                <tbody id="tabla-kardex"></tbody>
-            </table>
-            <div id="kardex-vacio" class="vacio" hidden>Sin movimientos en esta sede.</div>
-        </div>
-    </div>
-    <div class="dlg-pie"><button class="btn" type="button" data-cerrar>Cerrar</button></div>
 </dialog>
 
 <!-- Proveedor -->
@@ -1055,6 +1069,15 @@
 </dialog>
 
 <!-- CU10 / C14: comprobante para imprimir -->
+<!-- C16: QR de Yape a pantalla completa para que el cliente lo escanee -->
+<dialog id="dlg-yape" class="dlg-yape">
+    <div class="dlg-cuerpo">
+        <img id="yape-grande-img" alt="QR de Yape del negocio">
+        <div class="yape-grande-monto">Monto a yapear: <strong id="yape-grande-monto"></strong></div>
+    </div>
+    <div class="dlg-pie"><button class="btn btn-primario" type="button" data-cerrar>Cerrar</button></div>
+</dialog>
+
 <dialog id="dlg-comprobante">
     <div class="dlg-cuerpo">
         <p id="comprobante-sunat" class="alerta" hidden></p>

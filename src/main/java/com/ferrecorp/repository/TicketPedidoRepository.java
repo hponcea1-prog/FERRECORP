@@ -47,6 +47,9 @@ public interface TicketPedidoRepository extends JpaRepository<TicketPedido, Long
                                @Param("motivo") String motivo, @Param("empleadoId") Long empleadoId,
                                @Param("ahora") LocalDateTime ahora);
 
+    /** C32: tickets por cobrar de la sede, del más antiguo al más reciente (orden de llegada a caja). */
+    List<TicketPedido> findBySedeIdAndEstadoOrderByFechaCreacionAsc(Long sedeId, TicketPedido.Estado estado);
+
     /** PS3-8: tickets del vendedor en un rango de fechas (su día). */
     List<TicketPedido> findByVendedorIdAndFechaCreacionBetweenOrderByFechaCreacionDesc(
             Long vendedorId, LocalDateTime desde, LocalDateTime hasta);

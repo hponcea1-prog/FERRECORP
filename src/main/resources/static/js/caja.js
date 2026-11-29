@@ -441,6 +441,48 @@
     let ultimaVenta = null;
     const metodo = () => document.querySelector("input[name='cb-metodo']:checked").value;
 
+    // ---------- C32: tickets por cobrar de la sede ----------
+    const hora = (iso) => new Date(iso).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+    const fechaCorta = (iso) => new Date(iso).toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit" });
+    const esDeHoy = (iso) => new Date(iso).toDateString() === new Date().toDateString();
+
+    async function cargarPendientes() {
+        const cuerpo = $("cb-pend-tabla");
+        try {
+            const lista = await api("/api/cobro/tickets/pendientes");
+            cuerpo.replaceChildren(...lista.map(t => {
+                const tr = document.createElement("tr");
+                if (ticketActual && ticketActual.id === t.id) tr.className = "fila-elegida";
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn-mini";
+                b.textContent = "Atender";
+                b.addEventListener("click", () => {
+                    $("cb-numero").value = t.numero;
+                    $("form-buscar-ticket").requestSubmit();
+                });
+                const acc = td("");
+                acc.appendChild(b);
+                tr.append(td(t.numero, "mono"), td(esDeHoy(t.fechaCreacion) ? hora(t.fechaCreacion) : `${fechaCorta(t.fechaCreacion)} ${hora(t.fechaCreacion)}`),
+                    td(t.cliente), td(t.vendedor), td(t.tipoComprobante === "FACTURA" ? "Factura" : "Boleta"),
+                    td(soles(t.total), "num"), acc);
+                return tr;
+            }));
+            $("cb-pend-vacio").hidden = lista.length > 0;
+            $("cb-pend-cuenta").textContent = lista.length ? `(${lista.length})` : "";
+        } catch (err) {
+            cuerpo.replaceChildren();
+            $("cb-pend-vacio").hidden = false;
+            $("cb-pend-vacio").textContent = err.message; // «Abra su caja primero»
+            $("cb-pend-cuenta").textContent = "";
+        }
+    }
+    $("cb-pend-actualizar").addEventListener("click", cargarPendientes);
+    // Mientras la pantalla «Cobrar» está a la vista, la lista se actualiza sola cada 30 s.
+    setInterval(() => {
+        if (!$("vista-cobrar").hidden && document.visibilityState === "visible") cargarPendientes();
+    }, 30_000);
+
     $("form-buscar-ticket").addEventListener("submit", async (e) => {
         e.preventDefault();
         const numero = $("cb-numero").value.trim();
@@ -452,6 +494,7 @@
             const r = await api("/api/cobro/tickets?numero=" + encodeURIComponent(numero));
             ticketActual = r.ticket;
             pintarTicket(r);
+            cargarPendientes(); // C32: marca en la lista el ticket que se está atendiendo
         } catch (err) {
             alerta("cb-alerta", err.message); // «Ticket no encontrado», «Abra su caja primero»
         }
@@ -492,10 +535,21 @@
             try { qrYape = await imagenProtegida("/api/yape/qr"); } catch { qrYape = null; }
         }
         $("cb-yape-img").hidden = !qrYape;
+        $("cb-yape-ampliar").hidden = !qrYape;
         if (qrYape) $("cb-yape-img").src = qrYape;
         $("cb-yape-vacio").hidden = !!qrYape;
         $("cb-yape-vacio").textContent = "El Encargado todavía no cargó el QR de Yape. Pida al cliente yapear al número del negocio.";
     }
+
+    // El QR se puede ampliar para que el cliente lo escanee cómodo (clic en la imagen o en el botón).
+    function ampliarYape() {
+        if (!qrYape) return;
+        $("yape-grande-img").src = qrYape;
+        $("yape-grande-monto").textContent = ticketActual ? soles(ticketActual.total) : "";
+        $("dlg-yape").showModal();
+    }
+    $("cb-yape-ampliar").addEventListener("click", ampliarYape);
+    $("cb-yape-img").addEventListener("click", ampliarYape);
 
     function actualizarMetodo() {
         const m = metodo();
@@ -549,6 +603,7 @@
                 + " · Entregue los productos y el comprobante."; // D1, CU10 5.1
             ticketActual = null;
             $("cb-numero").value = "";
+            cargarPendientes(); // C32: el ticket cobrado sale de la lista
             mostrarComprobante(ultimaVenta);
         } catch (err) {
             alerta("cb-alerta", err.message); // «Stock insuficiente», «La caja está en pausa…»
@@ -576,6 +631,7 @@
             avisar(`Ticket ${t.numero} anulado`);
             $("cb-ticket").hidden = true;
             ticketActual = null;
+            cargarPendientes(); // C32
         } catch (err) {
             alerta("anular-alerta", err.message);
         }
@@ -699,7 +755,7 @@
 
     // Registro de módulos en el panel.
     window.Modulos["mi-caja"] = cargarMiCaja;
-    window.Modulos.cobrar = () => { $("cb-numero").focus(); };
+    window.Modulos.cobrar = () => { $("cb-numero").focus(); cargarPendientes(); };
     window.Modulos.cajas = cargarCajas;
     window.Modulos.ventas = prepararVentas;
     window.Modulos.comprobantes = cargarComprobantes;

@@ -35,7 +35,6 @@ class CobroServiceTest {
     @Mock EmpleadoRepository empleados;
     @Mock SesionCajaService sesionCajaService;
     @Mock ComprobanteService comprobanteService;
-    @Mock InventarioService inventarioService;
     @Mock ConfiguracionService configuracion;
 
     CobroService servicio;
@@ -46,7 +45,7 @@ class CobroServiceTest {
     @BeforeEach
     void preparar() {
         servicio = new CobroService(tickets, stocks, ventas, empleados, sesionCajaService, comprobanteService,
-                inventarioService, configuracion);
+                configuracion);
         Sede sede = new Sede();
         sede.setId(10L);
         Producto p = new Producto();
@@ -133,8 +132,6 @@ class CobroServiceTest {
         assertThat(v.getDetalles().get(0).getCostoUnitario()).isEqualByComparingTo("40"); // D4
         assertThat(v.getFechaLimiteDevolucion()).isAfterOrEqualTo(antes.plusHours(48));   // PS4-8
         assertThat(stock.getStock()).isEqualTo(2);                                        // RF27
-        verify(inventarioService).registrarMovimiento(eq(1L), eq(10L), eq(MovimientoStock.Tipo.VENTA), eq(-3), eq(2),
-                any(), isNull(), isNull(), any(), eq(cajero));
         assertThat(ticket.getEstado()).isEqualTo(TicketPedido.Estado.PAGADO);
         verify(comprobanteService).emitir(v, ticket);
     }
@@ -178,5 +175,24 @@ class CobroServiceTest {
         assertThat(ticket.getAnuladoPor()).isEqualTo(9L);
         assertThat(ticket.getFechaAnulacion()).isNotNull();
         verify(stocks, never()).save(any()); // el stock no cambia
+    }
+
+    @Test
+    void listaLosTicketsPorCobrarDeLaSedeDelCajero() { // C32
+        Empleado vendedor = new Empleado();
+        vendedor.setNombres("Piero");
+        ticket.setVendedor(vendedor);
+        when(tickets.findBySedeIdAndEstadoOrderByFechaCreacionAsc(10L, TicketPedido.Estado.PENDIENTE))
+                .thenReturn(java.util.List.of(ticket));
+
+        var lista = servicio.ticketsPorCobrar(cajero);
+
+        verify(sesionCajaService).sesionActiva(cajero);          // con la caja cerrada no se listan
+        assertThat(lista).singleElement().satisfies(t -> {
+            assertThat(t.numero()).isEqualTo("T-20261126-0001");
+            assertThat(t.cliente()).isEqualTo("Clientes varios"); // boleta simple sin cliente
+            assertThat(t.vendedor()).isEqualTo("Piero");
+            assertThat(t.total()).isEqualByComparingTo("150.00");
+        });
     }
 }

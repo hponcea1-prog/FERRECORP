@@ -26,6 +26,15 @@ public class AuthController {
         return authService.iniciarSesion(datos.usuario(), datos.password(), peticion.getRemoteAddr());
     }
 
+    /** C31: cierra la sesión en el servidor para que el usuario pueda volver a entrar desde otro equipo. */
+    @PostMapping("/logout")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void logout(@RequestHeader(value = "Authorization", required = false) String cabecera) {
+        if (cabecera != null && cabecera.startsWith("Bearer ")) {
+            authService.cerrarSesion(cabecera.substring(7));
+        }
+    }
+
     /** Devuelve el empleado del token. También sirve para renovar la sesión mientras hay actividad (T4). */
     @GetMapping("/yo")
     public EmpleadoResponse yo(@AuthenticationPrincipal EmpleadoAutenticado actual) {

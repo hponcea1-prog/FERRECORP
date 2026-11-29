@@ -31,7 +31,28 @@ class AuthServiceTest {
 
     @BeforeEach
     void preparar() {
-        servicio = new AuthService(empleados, encoder, new JwtService("", configuracion), new com.ferrecorp.security.ProteccionLogin(5, 20, 15));
+        servicio = new AuthService(empleados, encoder, new JwtService("", configuracion),
+                new com.ferrecorp.security.ProteccionLogin(5, 20, 15), new com.ferrecorp.security.SesionesActivas());
+        org.mockito.Mockito.lenient().when(configuracion.entero(ConfiguracionService.SESION_INACTIVIDAD_MINUTOS, 5)).thenReturn(5);
+    }
+
+    @Test
+    void conUnaSesionAbiertaElSegundoInicioSeRechazaHastaCerrarla() { // C31
+        when(empleados.findByUsuario("rosa")).thenReturn(Optional.of(empleado(true)));
+        var primera = servicio.iniciarSesion("rosa", "clave1234", "1.1.1.1");
+
+        assertThatThrownBy(() -> servicio.iniciarSesion("rosa", "clave1234", "2.2.2.2"))
+                .isInstanceOfSatisfying(NegocioException.class, e -> {
+                    assertThat(e.getEstado()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(e.getMessage()).startsWith("Este usuario ya tiene una sesión abierta")
+                            .contains("5 minuto(s)");
+                });
+        // Con contraseña errada se responde «incorrectos»: no se revela que hay una sesión abierta.
+        assertThatThrownBy(() -> servicio.iniciarSesion("rosa", "mala", "2.2.2.2"))
+                .hasMessage("Usuario o contraseña incorrectos");
+
+        servicio.cerrarSesion(primera.token());
+        assertThat(servicio.iniciarSesion("rosa", "clave1234", "2.2.2.2").token()).isNotBlank();
     }
 
     private Empleado empleado(boolean activo) {
@@ -85,7 +106,6 @@ class AuthServiceTest {
     @Test
     void credencialesCorrectasDevuelvenTokenYRol() {
         when(empleados.findByUsuario("rosa")).thenReturn(Optional.of(empleado(true)));
-        when(configuracion.entero(ConfiguracionService.SESION_INACTIVIDAD_MINUTOS, 5)).thenReturn(5);
 
         var r = servicio.iniciarSesion("rosa", "clave1234", "1.1.1.1");
 

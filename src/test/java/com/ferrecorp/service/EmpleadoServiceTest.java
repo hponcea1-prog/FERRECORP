@@ -38,9 +38,81 @@ class EmpleadoServiceTest {
     final EmpleadoAutenticado general = new EmpleadoAutenticado(1L, "admin", Rol.ENCARGADO, null);
     final EmpleadoAutenticado deSede1 = new EmpleadoAutenticado(2L, "enc1", Rol.ENCARGADO, 10L);
 
+    @Mock com.ferrecorp.security.SesionesActivas sesiones;
+    com.ferrecorp.security.ProteccionLogin proteccion;
+
     @BeforeEach
     void preparar() {
-        servicio = new EmpleadoService(empleados, sedes, encoder);
+        proteccion = new com.ferrecorp.security.ProteccionLogin(5, 20, 15);
+        servicio = new EmpleadoService(empleados, sedes, encoder, proteccion, sesiones);
+    }
+
+    // ---------- C35: cambiar contraseña ----------
+
+    private Empleado conClave(long id, String clave, boolean activo) {
+        Empleado e = new Empleado();
+        e.setId(id);
+        e.setNombres("Empleado " + id);
+        e.setUsuario("u" + id);
+        e.setRol(Rol.CAJERO);
+        e.setActivo(activo);
+        e.setPasswordHash(encoder.encode(clave));
+        return e;
+    }
+
+    @Test
+    void elGeneralCambiaLaContrasenaConfirmandoLaSuyaYElEmpleadoSaleDeSuSesion() {
+        Empleado yo = conClave(1L, "claveDelDueno", true);
+        Empleado cajero = conClave(7L, "vieja1234", true);
+        when(empleados.findById(1L)).thenReturn(Optional.of(yo));
+        when(empleados.findById(7L)).thenReturn(Optional.of(cajero));
+        when(empleados.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        servicio.cambiarPassword(7L, "claveDelDueno", "nueva12345", general, "1.1.1.1");
+
+        assertThat(encoder.matches("nueva12345", cajero.getPasswordHash())).isTrue();   // bcrypt (RNF03)
+        assertThat(cajero.getPasswordHash()).doesNotContain("nueva12345");
+        verify(sesiones).cerrarDe(7L);                                                // C31: vuelve a entrar
+    }
+
+    @Test
+    void conLaConfirmacionErradaNoCambiaNadaYCuentaComoIntentoFallido() {
+        Empleado yo = conClave(1L, "claveDelDueno", true);
+        when(empleados.findById(1L)).thenReturn(Optional.of(yo));
+
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> servicio.cambiarPassword(7L, "mala", "nueva12345", general, "1.1.1.1"))
+                    .hasMessage("Su contraseña no es correcta");
+        }
+        // Al 6.º intento ya está bloqueado, aunque acierte (C29).
+        assertThatThrownBy(() -> servicio.cambiarPassword(7L, "claveDelDueno", "nueva12345", general, "1.1.1.1"))
+                .isInstanceOfSatisfying(NegocioException.class,
+                        e -> assertThat(e.getEstado()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        verify(empleados, never()).save(any());
+        verify(sesiones, never()).cerrarDe(any());
+    }
+
+    @Test
+    void soloElEncargadoGeneralCambiaContrasenas() {
+        assertThatThrownBy(() -> servicio.cambiarPassword(7L, "x", "nueva12345", deSede1, "1.1.1.1"))
+                .isInstanceOfSatisfying(NegocioException.class, e -> {
+                    assertThat(e.getEstado()).isEqualTo(HttpStatus.FORBIDDEN);
+                    assertThat(e.getMessage()).isEqualTo("Solo el Encargado general puede cambiar contraseñas");
+                });
+    }
+
+    @Test
+    void noSeCambiaLaDeUnEmpleadoDeBajaYLaPropiaNoCierraLaSesion() {
+        Empleado yo = conClave(1L, "claveDelDueno", true);
+        when(empleados.findById(1L)).thenReturn(Optional.of(yo));
+        when(empleados.findById(8L)).thenReturn(Optional.of(conClave(8L, "x2345678", false)));
+        assertThatThrownBy(() -> servicio.cambiarPassword(8L, "claveDelDueno", "nueva12345", general, "1.1.1.1"))
+                .hasMessage("El empleado está dado de baja");
+
+        when(empleados.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        servicio.cambiarPassword(1L, "claveDelDueno", "otraClave99", general, "1.1.1.1");
+        assertThat(encoder.matches("otraClave99", yo.getPasswordHash())).isTrue();
+        verify(sesiones, never()).cerrarDe(any());                                      // sigue trabajando
     }
 
     private static Sede sede(long id) {
@@ -89,6 +161,27 @@ class EmpleadoServiceTest {
 
         assertThatThrownBy(() -> servicio.registrar(datos, general))
                 .hasMessage("Seleccione la sede del empleado");
+    }
+
+    @Test
+    void noSeRegistraOtroEncargadoGeneral() { // C37: un Encargado sin sede sería otro general
+        when(empleados.existsByUsuario("otro")).thenReturn(false);
+        var datos = new RegistroEmpleadoRequest("Otro Jefe", "otro", "clave1234", Rol.ENCARGADO, null);
+
+        assertThatThrownBy(() -> servicio.registrar(datos, general))
+                .hasMessage("Seleccione la sede del empleado");
+        verify(empleados, never()).save(any());
+    }
+
+    @Test
+    void elGeneralSiRegistraEncargadosDeSede() { // C37
+        when(empleados.existsByUsuario("jefe1")).thenReturn(false);
+        when(sedes.findById(10L)).thenReturn(Optional.of(sede(10)));
+        when(empleados.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var r = servicio.registrar(new RegistroEmpleadoRequest("Jefe Sede", "jefe1", "clave1234", Rol.ENCARGADO, 10L), general);
+        assertThat(r.rol()).isEqualTo(Rol.ENCARGADO);
+        assertThat(r.sedeId()).isEqualTo(10L);
     }
 
     @Test

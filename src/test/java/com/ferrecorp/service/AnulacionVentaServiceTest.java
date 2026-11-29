@@ -27,7 +27,6 @@ class AnulacionVentaServiceTest {
     @Mock NotaCreditoRepository notas;
     @Mock SerieComprobanteRepository series;
     @Mock StockSedeRepository stocks;
-    @Mock InventarioService inventarioService;
     @Mock DevolucionRepository devoluciones;
     AnulacionVentaService servicio;
 
@@ -39,7 +38,7 @@ class AnulacionVentaServiceTest {
 
     @BeforeEach
     void preparar() throws Exception {
-        servicio = new AnulacionVentaService(ventas, comprobantes, notas, series, stocks, inventarioService, devoluciones);
+        servicio = new AnulacionVentaService(ventas, comprobantes, notas, series, stocks, devoluciones);
         Sede sede = new Sede();
         sede.setId(10L);
         TicketPedido t = new TicketPedido();
@@ -88,8 +87,6 @@ class AnulacionVentaServiceTest {
         // (30 × 41 + 20 × 51) / 50 = 45.00
         assertThat(stock.getStock()).isEqualTo(50);
         assertThat(stock.getCostoPromedio()).isEqualByComparingTo("45.0000");
-        verify(inventarioService).registrarMovimiento(eq(1L), eq(10L), eq(MovimientoStock.Tipo.ANULACION_VENTA), eq(20), eq(50),
-                argThat(c -> c.compareTo(new BigDecimal("51")) == 0), isNull(), eq("Error de cobro"), eq(5L), eq(encargado));
 
         assertThat(venta.getEstado()).isEqualTo(Venta.Estado.ANULADA);
         assertThat(venta.getMotivoAnulacion()).isEqualTo("Error de cobro");

@@ -32,7 +32,6 @@ class DevolucionServiceTest {
     @Mock NotaCreditoRepository notas;
     @Mock SerieComprobanteRepository series;
     @Mock StockSedeRepository stocks;
-    @Mock InventarioService inventarioService;
     @Mock ConfiguracionService configuracion;
     DevolucionService servicio;
 
@@ -43,7 +42,7 @@ class DevolucionServiceTest {
 
     @BeforeEach
     void preparar() throws Exception {
-        servicio = new DevolucionService(ventas, comprobantes, devoluciones, notas, series, stocks, inventarioService, configuracion);
+        servicio = new DevolucionService(ventas, comprobantes, devoluciones, notas, series, stocks, configuracion);
         Sede sede = new Sede();
         sede.setId(10L);
         TicketPedido t = new TicketPedido();
@@ -92,8 +91,6 @@ class DevolucionServiceTest {
         assertThat(linea.getCantidadDevuelta()).isEqualTo(3);
         assertThat(stock.getStock()).isEqualTo(3);
         assertThat(stock.getCostoPromedio()).isEqualByComparingTo("40.0000");          // PS6-3
-        verify(inventarioService).registrarMovimiento(eq(1L), eq(10L), eq(MovimientoStock.Tipo.DEVOLUCION), eq(3), eq(3),
-                any(), isNull(), eq("Producto fallado"), eq(5L), eq(encargado));
 
         ArgumentCaptor<Devolucion> dev = ArgumentCaptor.forClass(Devolucion.class);
         verify(devoluciones).save(dev.capture());

@@ -19,6 +19,7 @@ import java.util.List;
  * Si es válido y el empleado sigue activo, autentica la petición y devuelve un token
  * renovado en la cabecera {@value #CABECERA_TOKEN_NUEVO} (T4).
  * Se consulta la base en cada petición para que una baja (CU19) surta efecto de inmediato.
+ * C31: el token debe pertenecer a la única sesión abierta del usuario ({@link SesionesActivas}).
  */
 public class JwtFiltro extends OncePerRequestFilter {
 
@@ -26,10 +27,12 @@ public class JwtFiltro extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final EmpleadoRepository empleados;
+    private final SesionesActivas sesiones;
 
-    public JwtFiltro(JwtService jwtService, EmpleadoRepository empleados) {
+    public JwtFiltro(JwtService jwtService, EmpleadoRepository empleados, SesionesActivas sesiones) {
         this.jwtService = jwtService;
         this.empleados = empleados;
+        this.sesiones = sesiones;
     }
 
     @Override
@@ -37,16 +40,18 @@ public class JwtFiltro extends OncePerRequestFilter {
             throws ServletException, IOException {
         String cabecera = peticion.getHeader("Authorization");
         if (cabecera != null && cabecera.startsWith("Bearer ")) {
+            // C31: además de ser válido, el token debe ser de la sesión abierta del usuario.
             jwtService.validar(cabecera.substring(7))
-                    .flatMap(empleados::findById)
+                    .filter(t -> sesiones.usar(t.empleadoId(), t.sesionId(), jwtService.ventanaInactividad()))
+                    .ifPresent(t -> empleados.findById(t.empleadoId())
                     .filter(Empleado::isActivo)
                     .ifPresent(empleado -> {
                         var autoridad = new SimpleGrantedAuthority("ROLE_" + empleado.getRol().name());
                         var autenticacion = new UsernamePasswordAuthenticationToken(
                                 EmpleadoAutenticado.de(empleado), null, List.of(autoridad));
                         SecurityContextHolder.getContext().setAuthentication(autenticacion);
-                        respuesta.setHeader(CABECERA_TOKEN_NUEVO, jwtService.generar(empleado));
-                    });
+                        respuesta.setHeader(CABECERA_TOKEN_NUEVO, jwtService.generar(empleado, t.sesionId()));
+                    }));
         }
         cadena.doFilter(peticion, respuesta);
     }

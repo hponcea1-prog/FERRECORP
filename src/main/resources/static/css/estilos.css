@@ -216,7 +216,7 @@ tr.fila-baja td.stock { color: var(--rojo); font-weight: 700; }
 .estado-anulado { color: var(--rojo); }
 
 /* Ticket impreso (PS3-7): ancho de ticketera de 80 mm */
-.ticket-impreso { width: 300px; margin: 0 auto; font-family: var(--mono); font-size: 12px; color: #000; }
+.ticket-impreso { width: 72mm; max-width: 100%; margin: 0 auto; font-family: var(--mono); font-size: 12px; color: #000; }
 .ticket-impreso .centro { text-align: center; }
 .ticket-impreso .numero { font-size: 20px; font-weight: 800; margin: 6px 0; letter-spacing: .02em; }
 .ticket-impreso hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
@@ -226,11 +226,21 @@ tr.fila-baja td.stock { color: var(--rojo); font-weight: 700; }
 .ticket-impreso .grande { font-size: 15px; font-weight: 800; }
 .ticket-impreso .leyenda { border: 1px solid #000; padding: 5px; margin-top: 8px; text-align: center; font-weight: 700; }
 
+/* Impresión en ticketera térmica de 80 mm (área imprimible ~72 mm). Solo sale el ticket o comprobante abierto:
+   el resto de la página no se imprime ni ocupa espacio, así no quedan hojas en blanco ni el ticket corrido. */
 @media print {
-    body * { visibility: hidden !important; }
-    dialog[open] .ticket-impreso, dialog[open] .ticket-impreso * { visibility: visible !important; }
-    dialog[open] .ticket-impreso { position: absolute; left: 0; top: 0; width: 72mm; }
-    dialog::backdrop { background: none; }
+    @page { size: 80mm auto; margin: 0; }
+    html, body { width: 80mm; height: auto; min-height: 0; margin: 0; background: #fff !important; }
+    body > :not(dialog[open]) { display: none !important; }
+    dialog[open] { position: absolute; inset: 0 auto auto 0; transform: none; margin: 0; padding: 0; border: 0;
+        width: 80mm; max-width: none; max-height: none; overflow: visible; box-shadow: none; border-radius: 0; }
+    dialog[open] > :not(.dlg-cuerpo), dialog[open] .dlg-cuerpo > :not(.ticket-impreso) { display: none !important; }
+    dialog[open] .dlg-cuerpo { padding: 0; }
+    dialog::backdrop { display: none; }
+    .ticket-impreso { width: 72mm; margin: 0 auto; padding: 2mm 0 8mm; font-size: 11.5px; line-height: 1.3; }
+    .ticket-impreso td, .ticket-impreso th { font-size: 11.5px; }
+    .ticket-impreso .numero { font-size: 18px; }
+    .ticket-impreso tr, .ticket-impreso div { break-inside: avoid; }
 }
 @media (max-width: 1000px) { .ticket-rejilla { grid-template-columns: 1fr; } }
 
@@ -285,11 +295,11 @@ tfoot th { background: #fafbfb; }
 code { font-family: var(--mono); font-size: 12px; background: var(--fondo); padding: 1px 4px; border-radius: 3px; }
 
 /* ---------- QR de Yape (C16) ---------- */
-.yape-marco { width: 200px; height: 200px; border: 1px dashed var(--linea); border-radius: var(--radio); display: grid; place-items: center;
+.yape-marco { width: 220px; height: 360px; border: 1px dashed var(--linea); border-radius: var(--radio); display: grid; place-items: center;
     background: #fff; text-align: center; font-size: 13px; color: var(--suave); padding: 8px; }
 .yape-marco img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.yape-config-cuerpo { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: start; margin-top: 12px; }
-.yape-cobro { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: center; background: #f6f0fb;
+.yape-config-cuerpo { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; margin-top: 12px; }
+.yape-cobro { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: center; background: #f6f0fb;
     border-left: 4px solid #742284; border-radius: var(--radio); padding: 12px; margin-bottom: 12px; }
 .yape-monto { display: block; font-size: 30px; font-weight: 800; color: #742284; margin: 2px 0 6px; }
 @media (max-width: 800px) { .yape-config-cuerpo, .yape-cobro { grid-template-columns: 1fr; } }
@@ -369,3 +379,21 @@ code { font-family: var(--mono); font-size: 12px; background: var(--fondo); padd
 #vista-dashboard th, #vista-dashboard td { padding: 8px 10px; }
 #vista-dashboard .calor th, #vista-dashboard .calor td { padding: 0 2px; }
 .grafico-barras .eje-texto { font-size: 13px; }
+
+/* ---------- Tickets por cobrar (C32) ---------- */
+.cb-pendientes { margin-bottom: 16px; }
+.cb-pendientes .tabla-caja { max-height: 320px; overflow-y: auto; }
+.cb-pendientes th, .cb-pendientes td { padding: 8px 10px; }
+tr.fila-elegida td { background: #fff6d6; }
+
+/* QR de Yape: la imagen de la app es vertical; se muestra completa y se puede ampliar. */
+#cb-yape-img { cursor: zoom-in; }
+.dlg-yape { width: min(520px, 96vw); }
+.dlg-yape .dlg-cuerpo { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.dlg-yape img { width: auto; max-width: 100%; max-height: 74vh; object-fit: contain; }
+.yape-grande-monto { font-size: 20px; color: #742284; }
+.yape-grande-monto strong { font-size: 30px; }
+
+/* ---------- Cambiar contraseña (C35) ---------- */
+.campo-con-boton { display: flex; gap: 8px; align-items: center; }
+.campo-con-boton input { flex: 1; padding: 10px 12px; border: 1px solid var(--linea); border-radius: var(--radio); font: inherit; }

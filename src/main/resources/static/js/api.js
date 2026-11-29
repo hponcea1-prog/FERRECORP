@@ -18,6 +18,13 @@ const Sesion = {
 
     /** Cierra la sesión y vuelve al login, con un aviso opcional (CU01 flujo 6.1). */
     cerrar(motivo) {
+        // C31: avisa al servidor para liberar al usuario y que pueda entrar desde otro equipo.
+        // keepalive: el aviso se envía aunque la página ya esté cambiando.
+        const token = this.token();
+        if (token) {
+            fetch("/api/auth/logout", { method: "POST", headers: { "Authorization": "Bearer " + token }, keepalive: true })
+                .catch(() => { /* si falla, la sesión vence sola por inactividad */ });
+        }
         sessionStorage.removeItem("fc_token");
         sessionStorage.removeItem("fc_empleado");
         sessionStorage.removeItem("fc_minutos");

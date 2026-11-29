@@ -51,27 +51,36 @@ public class JwtService {
         return configuracion.entero(ConfiguracionService.SESION_INACTIVIDAD_MINUTOS, MINUTOS_POR_DEFECTO);
     }
 
-    /** Crea un token con el id del empleado como sujeto y su rol (CU01 paso 5). */
-    public String generar(Empleado empleado) {
+    /** Empleado y sesión que trae un token válido (C31). */
+    public record Token(Long empleadoId, String sesionId) {
+    }
+
+    /** Ventana de inactividad como duración (RNF04). */
+    public Duration ventanaInactividad() {
+        return Duration.ofMinutes(minutosInactividad());
+    }
+
+    /** Crea un token con el id del empleado como sujeto, su rol y el id de su sesión (CU01 paso 5, C31). */
+    public String generar(Empleado empleado, String sesionId) {
         Instant ahora = Instant.now();
         return Jwts.builder()
                 .subject(String.valueOf(empleado.getId()))
                 .claim("usuario", empleado.getUsuario())
                 .claim("rol", empleado.getRol().name())
+                .claim("sid", sesionId)
                 .issuedAt(Date.from(ahora))
                 .expiration(Date.from(ahora.plus(Duration.ofMinutes(minutosInactividad()))))
                 .signWith(clave)
                 .compact();
     }
 
-    /** Devuelve el id del empleado si el token es válido y no venció. */
-    public Optional<Long> validar(String token) {
+    /** Devuelve el empleado y la sesión si el token es válido y no venció. */
+    public Optional<Token> validar(String token) {
         try {
-            String sujeto = Jwts.parser().verifyWith(clave).build()
+            var datos = Jwts.parser().verifyWith(clave).build()
                     .parseSignedClaims(token)
-                    .getPayload()
-                    .getSubject();
-            return Optional.of(Long.valueOf(sujeto));
+                    .getPayload();
+            return Optional.of(new Token(Long.valueOf(datos.getSubject()), datos.get("sid", String.class)));
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }

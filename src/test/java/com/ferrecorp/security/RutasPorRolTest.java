@@ -21,7 +21,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -68,6 +71,45 @@ class RutasPorRolTest {
     @MockitoBean com.ferrecorp.service.PadronService padronService;
     @MockitoBean com.ferrecorp.service.YapeService yapeService;
     @MockitoBean com.ferrecorp.service.DashboardService dashboardService;
+    @MockitoBean SesionesActivas sesiones;
+
+    @Test
+    void unTokenDeOtraSesionResponde401() throws Exception { // C31
+        String token = tokenDe(1, Rol.ENCARGADO, true);
+        when(sesiones.usar(eq(1L), eq("s1"), any())).thenReturn(false); // la sesión ya no es la abierta
+        mvc.perform(get("/api/empleados").header("Authorization", token)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cambiarContrasenasEsDeEncargados() throws Exception { // C35 (el servicio exige además que sea el general)
+        String cuerpo = "{\"passwordEncargado\":\"x\",\"nuevaPassword\":\"nueva12345\"}";
+        for (String t : List.of(tokenDe(2, Rol.VENDEDOR, true), tokenDe(3, Rol.CAJERO, true))) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/empleados/7/password")
+                    .header("Authorization", t).contentType("application/json").content(cuerpo))
+                    .andExpect(status().isForbidden());
+        }
+        // Contraseña nueva demasiado corta: la rechaza la validación antes de llegar al servicio.
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/empleados/7/password")
+                .header("Authorization", tokenDe(1, Rol.ENCARGADO, true)).contentType("application/json")
+                .content("{\"passwordEncargado\":\"x\",\"nuevaPassword\":\"corta\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cerrarSesionNoExigeTokenVigente() throws Exception { // C31
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/logout"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void laListaDeTicketsPorCobrarEsDelCajero() throws Exception { // C32
+        mvc.perform(get("/api/cobro/tickets/pendientes").header("Authorization", tokenDe(3, Rol.CAJERO, true)))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/cobro/tickets/pendientes").header("Authorization", tokenDe(2, Rol.VENDEDOR, true)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/cobro/tickets/pendientes").header("Authorization", tokenDe(1, Rol.ENCARGADO, true)))
+                .andExpect(status().isForbidden());
+    }
 
     @Test
     void elDashboardEsSoloDelEncargado() throws Exception { // PS7-1
@@ -133,6 +175,8 @@ class RutasPorRolTest {
     @BeforeEach
     void preparar() {
         when(configuracion.entero(anyString(), anyInt())).thenReturn(5);
+        // C31: aquí se prueban los permisos por rol; la sesión única tiene sus propias pruebas.
+        when(sesiones.usar(anyLong(), any(), any())).thenReturn(true);
         when(empleadoService.listar(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(List.of());
     }
@@ -145,7 +189,7 @@ class RutasPorRolTest {
         e.setRol(rol);
         e.setActivo(activo);
         when(empleados.findById(id)).thenReturn(Optional.of(e));
-        return "Bearer " + jwt.generar(e);
+        return "Bearer " + jwt.generar(e, "s" + id);
     }
 
     @Test

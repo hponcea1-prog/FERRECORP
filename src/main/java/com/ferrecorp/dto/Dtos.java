@@ -25,6 +25,17 @@ public final class Dtos {
 
     // ---------- Empleados (CU17, CU18, CU19) ----------
 
+    /** C35: el Encargado general confirma su contraseña y escribe la nueva del empleado. */
+    public record CambioPasswordRequest(
+            @NotBlank(message = "Ingrese su contraseña para confirmar")
+            @Size(max = 72, message = "La contraseña admite como máximo 72 caracteres")
+            String passwordEncargado,
+
+            @NotBlank(message = "Ingrese la nueva contraseña")
+            @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres")
+            String nuevaPassword) {
+    }
+
     public record RegistroEmpleadoRequest(
             @NotBlank(message = "Ingrese los nombres")
             @Size(max = 120, message = "Los nombres admiten como máximo 120 caracteres")
