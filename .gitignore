@@ -37,3 +37,6 @@ tools/
 
 # Informe del curso: contiene nombres de docentes e integrantes, no se publica
 docs/informe-inso.md
+
+# Entregables del curso (contienen nombres del equipo y docentes)
+docs/entregables/
