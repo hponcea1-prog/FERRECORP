@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FERRECORP · Diagrama de clases</title>
+<style>
+  :root {
+    --tinta: #1f2328; --tinta-2: #57606a; --tinta-3: #8c959f; --linea: #d8dee4; --fondo: #f6f7f9; --papel: #fff;
+    --acento: #f5b400; --acento-suave: #fff4cc; --sel: #0b62d6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--tinta); background: var(--fondo); display: flex; flex-direction: column; }
+  header { background: var(--tinta); color: #fff; padding: 12px 20px 0; border-bottom: 4px solid var(--acento); }
+  .titulo { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  h1 b { color: var(--acento); }
+  .meta { color: #b6bec8; font-size: 12.5px; }
+  nav.vistas { display: flex; gap: 4px; margin-top: 10px; }
+  nav.vistas button { all: unset; cursor: pointer; padding: 8px 14px; border-radius: 6px 6px 0 0; color: #cfd6de; font-weight: 600; font-size: 13.5px; }
+  nav.vistas button:hover { color: #fff; background: #2d333b; }
+  nav.vistas button[aria-selected="true"] { background: var(--fondo); color: var(--tinta); }
+  main { flex: 1; display: flex; min-height: 0; }
+  .vista { flex: 1; display: none; min-width: 0; min-height: 0; }
+  .vista.activa { display: flex; flex-direction: column; }
+
+  /* Barra de herramientas */
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: var(--papel); border-bottom: 1px solid var(--linea); }
+  .barra input[type=search] { width: 220px; padding: 6px 10px; border: 1px solid var(--linea); border-radius: 6px; font: inherit; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { all: unset; cursor: pointer; font-size: 12px; padding: 3px 9px 3px 7px; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .chip[aria-pressed="true"] { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  .sep { flex: 1; }
+  .btn { all: unset; cursor: pointer; font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--linea); border-radius: 6px; background: var(--papel); }
+  .btn:hover { background: #eef1f4; }
+  label.op { font-size: 12.5px; color: var(--tinta-2); display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+
+  /* Lienzo */
+  .area { flex: 1; display: flex; min-height: 0; position: relative; }
+  .lienzo { flex: 1; position: relative; overflow: hidden; cursor: grab; background:
+      radial-gradient(circle, #dfe3e8 1px, transparent 1px) 0 0 / 22px 22px, var(--fondo); }
+  .lienzo.arrastrando { cursor: grabbing; }
+  .lienzo svg { width: 100%; height: 100%; display: block; user-select: none; }
+  .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .zoom button { all: unset; cursor: pointer; width: 30px; height: 30px; text-align: center; line-height: 30px; background: var(--papel); border: 1px solid var(--linea); border-radius: 6px; font-weight: 700; }
+  .ayuda { position: absolute; left: 12px; bottom: 12px; background: rgba(255,255,255,.95); border: 1px solid var(--linea); border-radius: 8px; padding: 8px 10px; font-size: 11.5px; color: var(--tinta-2); max-width: 560px; }
+  .ayuda svg { width: 34px; height: 10px; vertical-align: middle; overflow: visible; }
+  .ayuda .ley { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; white-space: nowrap; }
+
+  /* Cajas SVG */
+  .caja rect.fondo { fill: #fff; stroke: #c5ccd3; }
+  .caja text { font-size: 12px; fill: var(--tinta); }
+  .caja { cursor: pointer; }
+  .caja:hover rect.fondo { stroke: var(--tinta); }
+  .caja.tenue { opacity: .22; }
+  .caja.vecina rect.fondo { stroke: var(--tinta-2); }
+  .caja.sel rect.fondo { stroke: var(--sel); stroke-width: 2.2; fill: #eef5ff; }
+  .caja.hallada rect.fondo { stroke: var(--acento); stroke-width: 2.5; }
+  .cabeza-col { font-size: 12px; font-weight: 700; fill: var(--tinta-2); letter-spacing: .6px; text-transform: uppercase; }
+  .sub-col { font-size: 11px; font-weight: 600; fill: var(--tinta-3); }
+  .aristas path, .aristas line { fill: none; stroke: #6e7781; stroke-width: 1.3; }
+  .aristas .tenue { opacity: .07; }
+  .aristas .oculta { display: none; }
+  .aristas .fuerte { stroke: var(--sel); stroke-width: 1.8; }
+  .t-usa { stroke-dasharray: 6 4; }
+  .t-gestiona { stroke-dasharray: 2 3; }
+  .t-implementa, .t-herencia { stroke-dasharray: 7 4; }
+  .t-referencia { stroke-dasharray: 2 4; }
+  .rotulo { font-size: 10.5px; fill: var(--tinta-2); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+  .entidad .titulo-e { font-weight: 700; font-size: 12.5px; }
+  .entidad .estereo { font-size: 10px; fill: var(--tinta-2); font-style: italic; }
+  .entidad .atr { font: 11px ui-monospace, "Cascadia Mono", Consolas, monospace; fill: #333a42; }
+  .entidad .fk { fill: #8250df; }
+
+  /* Panel de detalle */
+  aside.detalle { width: 400px; flex: none; background: var(--papel); border-left: 1px solid var(--linea); overflow-y: auto; padding: 16px 18px 40px; }
+  aside.detalle .vacio { color: var(--tinta-3); margin-top: 30px; text-align: center; }
+  .estereotipo { color: var(--tinta-2); font-style: italic; font-size: 12.5px; }
+  aside h2 { margin: 2px 0 4px; font-size: 20px; word-break: break-word; }
+  .ruta { font: 11.5px ui-monospace, Consolas, monospace; color: var(--tinta-2); word-break: break-all; }
+  .doc { margin: 10px 0 4px; background: #f6f8fa; border-left: 3px solid var(--acento); padding: 8px 10px; border-radius: 0 6px 6px 0; }
+  aside h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .7px; color: var(--tinta-2); margin: 18px 0 6px; border-bottom: 1px solid var(--linea); padding-bottom: 4px; }
+  .miembro { font: 12px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; margin: 3px 0; word-break: break-word; }
+  .miembro .t { color: #0550ae; }
+  .miembro .n { font-weight: 700; }
+  .miembro small { display: block; font: 12px/1.4 system-ui, sans-serif; color: var(--tinta-2); margin: 1px 0 6px 14px; }
+  .estatico { text-decoration: underline; }
+  .verbo { display: inline-block; min-width: 52px; font-weight: 700; font-size: 11px; }
+  .GET { color: #1a7f37; } .POST { color: #0550ae; } .PUT, .PATCH { color: #9a6700; } .DELETE { color: #cf222e; }
+  details { margin: 4px 0; }
+  details summary { cursor: pointer; color: var(--tinta-2); font-size: 12.5px; }
+  .rel { display: flex; flex-wrap: wrap; gap: 5px; }
+  .rel .chip small { color: var(--tinta-3); }
+  .acciones { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
+  /* Vista "Cómo funciona" */
+  .lectura { overflow-y: auto; padding: 22px 28px 50px; }
+  .lectura .ancho { max-width: 1080px; margin: 0 auto; }
+  .lectura h2 { font-size: 20px; margin: 4px 0 6px; }
+  .lectura p.intro { color: var(--tinta-2); max-width: 820px; margin: 0 0 18px; }
+  .flujo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; align-items: stretch; margin: 10px 0 8px; }
+  .paso { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 12px; position: relative; margin-right: 22px; cursor: pointer; transition: border-color .15s; }
+  .paso:hover { border-color: var(--tinta); }
+  .paso:not(:last-child)::after { content: "→"; position: absolute; right: -19px; top: 50%; transform: translateY(-50%); color: var(--tinta-3); font-size: 18px; }
+  .paso .num { font-size: 11px; font-weight: 700; color: var(--tinta-3); }
+  .paso b { display: block; font-size: 14px; margin: 2px 0 4px; }
+  .paso span { font-size: 12.5px; color: var(--tinta-2); }
+  .paso .cuenta { display: inline-block; margin-top: 8px; font-size: 11.5px; background: var(--acento-suave); color: #6b4e00; border-radius: 999px; padding: 1px 8px; font-weight: 600; }
+  .lateral { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 14px 16px; }
+  .tarjeta h3 { margin: 0 0 6px; font-size: 14.5px; }
+  .tarjeta p, .tarjeta li { font-size: 13px; color: #3a434c; }
+  .tarjeta ol { padding-left: 20px; margin: 6px 0 0; }
+  .tarjeta li { margin: 4px 0; }
+  .enlace { all: unset; cursor: pointer; color: var(--sel); font-weight: 600; }
+  .enlace:hover { text-decoration: underline; }
+  .modulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+  .modulo { background: var(--papel); border: 1px solid var(--linea); border-left: 5px solid; border-radius: 8px; padding: 10px 12px; cursor: pointer; }
+  .modulo:hover { border-color: var(--tinta); }
+  .modulo b { font-size: 13.5px; }
+  .modulo span { display: block; font-size: 12px; color: var(--tinta-2); margin-top: 2px; }
+  code { font: 12px ui-monospace, Consolas, monospace; background: #eef1f4; padding: 1px 5px; border-radius: 4px; }
+  @media (max-width: 1100px) { aside.detalle { width: 330px; } .flujo { grid-template-columns: repeat(3, 1fr); row-gap: 14px; } .paso:nth-child(3)::after { display: none; } .lateral { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="titulo">
+    <h1><b>FERRECORP</b> · Diagrama de clases</h1>
+    <span class="meta" id="meta"></span>
+  </div>
+  <nav class="vistas" role="tablist">
+    <button role="tab" data-vista="como" aria-selected="true">Cómo funciona</button>
+    <button role="tab" data-vista="capas" aria-selected="false">Arquitectura por capas</button>
+    <button role="tab" data-vista="dominio" aria-selected="false">Modelo de dominio</button>
+  </nav>
+</header>
+<main>
+  <!-- Vista 1: explicación -->
+  <section class="vista activa lectura" id="v-como">
+    <div class="ancho">
+      <h2>Qué pasa cuando alguien usa el sistema</h2>
+      <p class="intro">Cada pantalla del navegador llama a la API. La petición atraviesa siempre las mismas capas, de izquierda a derecha.
+        Haz clic en una capa para verla en la vista <b>Arquitectura por capas</b>.</p>
+      <div class="flujo" id="flujo"></div>
+      <div class="lateral">
+        <div class="tarjeta">
+          <h3>Ejemplo: el Cajero cobra un ticket</h3>
+          <ol id="ejemplo"></ol>
+        </div>
+        <div class="tarjeta">
+          <h3>Cómo leer las otras dos vistas</h3>
+          <p><b>Arquitectura por capas:</b> todas las clases en columnas. Haz clic en una para ver qué usa y quién la usa.
+            Con <b>Cadena completa</b> ves todo lo que se ejecuta debajo de ella. Puedes filtrar por módulo o buscar por nombre.</p>
+          <p><b>Modelo de dominio:</b> las entidades (tablas) con sus atributos y relaciones en notación UML.
+            Las líneas punteadas son tablas enlazadas solo por su id.</p>
+          <p>Símbolos: <code>+</code> público, <code>−</code> privado, <code>#</code> protegido, <code>~</code> de paquete.
+            Arrastra para moverte y usa la rueda del ratón para acercar.</p>
+        </div>
+      </div>
+      <h2 style="margin-top:26px">Módulos del sistema</h2>
+      <p class="intro">Las clases se agrupan por la parte del negocio que resuelven. Haz clic en un módulo para filtrarlo.</p>
+      <div class="modulos" id="modulos"></div>
+    </div>
+  </section>
+
+  <!-- Vista 2: capas -->
+  <section class="vista" id="v-capas">
+    <div class="barra">
+      <input type="search" id="buscar" placeholder="Buscar clase…" aria-label="Buscar clase">
+      <div class="chips" id="chips"></div>
+      <span class="sep"></span>
+      <label class="op"><input type="checkbox" id="cadena"> Cadena completa</label>
+      <label class="op"><input type="checkbox" id="todas"> Todas las relaciones</label>
+      <button class="btn" id="limpiar">Limpiar</button>
+    </div>
+    <div class="area">
+      <div class="lienzo" id="lz-capas"><svg id="svg-capas"></svg>
+        <div class="zoom"><button data-z="1.2">+</button><button data-z="0.83">−</button><button data-z="0" title="Ajustar">⤢</button></div>
+        <div class="ayuda" id="ley-capas"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Vista 3: dominio -->
+  <section class="vista" id="v-dominio">
+    <div class="barra">
+      <span style="font-size:13px;color:var(--tinta-2)">Entidades JPA (paquete <code>model</code>) y cómo se relacionan. Haz clic en una para resaltarla.</span>
+      <span class="sep"></span>
+      <label class="op"><input type="checkbox" id="atributos" checked> Atributos</label>
+      <button class="btn" id="limpiar-d">Limpiar</button>
+    </div>
+    <div class="area">
+      <div class="lienzo" id="lz-dominio"><svg id="svg-dominio"></svg>
+        <div class="zoom"><button data-z="1.2">+</button><button data-z="0.83">−</button><button data-z="0" title="Ajustar">⤢</button></div>
+        <div class="ayuda" id="ley-dominio"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="detalle" id="detalle"><p class="vacio">Selecciona una clase para ver sus atributos, métodos y relaciones.</p></aside>
+</main>
+
+<script>
+const D = /*DATOS*/null;
+const NS = 'http://www.w3.org/2000/svg';
+const POR_NOMBRE = Object.fromEntries(D.clases.map(c => [c.nombre, c]));
+
+const MODULOS = [
+  ['Acceso y seguridad', '#6e40c9', 'Inicio de sesión, JWT, sesión única, empleados y roles.'],
+  ['Ticket de pedido', '#0969da', 'El Vendedor arma el pedido y genera el ticket.'],
+  ['Caja y cobro', '#1a7f37', 'Apertura, pausa y cierre de caja; cobro y Yape.'],
+  ['Ventas y comprobantes', '#bc4c00', 'Ventas, boletas/facturas, envío a SUNAT, anulación.'],
+  ['Devoluciones', '#cf222e', 'Devoluciones dentro de las 48 horas y notas de crédito.'],
+  ['Inventario', '#9a6700', 'Productos, precios, stock por sede, ingresos y proveedores.'],
+  ['Clientes y padrón', '#0a7b83', 'Clientes y consulta de DNI/RUC (padrón local o API).'],
+  ['Finanzas y dashboard', '#bf3989', 'Gastos, ganancia, reporte mensual y dashboard.'],
+  ['Sedes y configuración', '#57606a', 'Sedes, configuración general y encargado inicial.'],
+  ['Transversal', '#8c959f', 'Arranque, errores y DTO compartidos.']
+];
+const COLOR = Object.fromEntries(MODULOS.map(([n, c]) => [n, c]));
+const ORDEN_MOD = Object.fromEntries(MODULOS.map(([n], i) => [n, i]));
+
+const ESTEREO = c => {
+  const a = c.anotaciones;
+  if (a.includes('RestController')) return '«controlador REST»';
+  if (a.includes('RestControllerAdvice')) return '«manejador de errores»';
+  if (a.includes('Service')) return '«servicio»';
+  if (a.includes('Repository') || c.capa === 'Repositorio') return c.tipo === 'interface' ? '«repositorio JPA»' : '«repositorio SQL»';
+  if (a.includes('Entity')) return '«entidad»';
+  if (a.includes('Configuration')) return '«configuración»';
+  if (a.includes('Component')) return '«componente»';
+  if (a.includes('SpringBootApplication')) return '«aplicación»';
+  return '«' + ({ interface: 'interfaz', enum: 'enumeración', record: 'registro', class: 'clase' })[c.tipo] + '»';
+};
+const TXT_REL = { usa: 'usa', gestiona: 'gestiona', implementa: 'implementa', herencia: 'hereda de', asociacion: 'asociación', composicion: 'composición', referencia: 'referencia por id' };
+
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, padre) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (padre) padre.appendChild(e); return e; };
+const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const medir = (() => { const cv = document.createElement('canvas').getContext('2d'); return (t, f) => { cv.font = f; return cv.measureText(t).width; }; })();
+
+$('#meta').textContent = `${D.clases.length} clases · ${D.relaciones.length} relaciones · generado del código el ${D.fecha}`;
+
+/* ---------------- Navegación entre vistas ---------------- */
+let vista = 'como';
+function irA(v) {
+  vista = v;
+  document.querySelectorAll('nav.vistas button').forEach(b => b.setAttribute('aria-selected', b.dataset.vista === v));
+  document.querySelectorAll('.vista').forEach(s => s.classList.toggle('activa', s.id === 'v-' + v));
+  $('#detalle').style.display = v === 'como' ? 'none' : '';
+  detalle(null);
+  if (v === 'capas') capas.mostrar(); else if (v === 'dominio') dominio.mostrar();
+}
+document.querySelectorAll('nav.vistas button').forEach(b => b.onclick = () => irA(b.dataset.vista));
+
+/* ---------------- Relaciones (índices) ---------------- */
+const SALEN = {}, ENTRAN = {};
+D.clases.forEach(c => { SALEN[c.nombre] = []; ENTRAN[c.nombre] = []; });
+D.relaciones.forEach(r => { SALEN[r.de].push(r); ENTRAN[r.a].push(r); });
+
+/* ---------------- Pan y zoom ---------------- */
+function panZoom(lienzo, svg, contenido, tam) {
+  let k = 1, x = 0, y = 0, arr = null;
+  const aplicar = () => contenido.setAttribute('transform', `translate(${x},${y}) scale(${k})`);
+  const ajustar = () => {
+    const r = lienzo.getBoundingClientRect(); if (!r.width) return;
+    const t = tam();
+    k = Math.min(r.width / (t.w + 60), r.height / (t.h + 60), 1.15);
+    x = (r.width - t.w * k) / 2; y = Math.max(20, (r.height - t.h * k) / 2); aplicar();
+  };
+  const zoomEn = (f, cx, cy) => { const nk = Math.min(4, Math.max(.15, k * f)); x = cx - (cx - x) * nk / k; y = cy - (cy - y) * nk / k; k = nk; aplicar(); };
+  lienzo.addEventListener('wheel', e => { e.preventDefault(); const r = lienzo.getBoundingClientRect(); zoomEn(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  lienzo.addEventListener('pointerdown', e => { if (e.target.closest('.caja') || e.target.closest('.zoom') || e.target.closest('.ayuda')) return; arr = { px: e.clientX, py: e.clientY, x, y, movio: false }; lienzo.classList.add('arrastrando'); lienzo.setPointerCapture(e.pointerId); });
+  lienzo.addEventListener('pointermove', e => { if (!arr) return; x = arr.x + e.clientX - arr.px; y = arr.y + e.clientY - arr.py; if (Math.abs(e.clientX - arr.px) + Math.abs(e.clientY - arr.py) > 4) arr.movio = true; aplicar(); });
+  lienzo.addEventListener('pointerup', e => { if (arr && !arr.movio && !e.target.closest('.caja')) lienzo.dispatchEvent(new CustomEvent('clicvacio')); arr = null; lienzo.classList.remove('arrastrando'); });
+  lienzo.querySelectorAll('.zoom button').forEach(b => b.onclick = () => { const f = +b.dataset.z; if (!f) ajustar(); else { const r = lienzo.getBoundingClientRect(); zoomEn(f, r.width / 2, r.height / 2); } });
+  return { ajustar, centrarEn(px, py) { const r = lienzo.getBoundingClientRect(); k = Math.max(k, .9); x = r.width / 2 - px * k; y = r.height / 2 - py * k; aplicar(); } };
+}
+
+/* ---------------- Marcadores de flechas ---------------- */
+function marcadores(svg) {
+  const defs = el('defs', {}, svg);
+  const m = (id, d, relleno, ref = 10) => { const mk = el('marker', { id, viewBox: '0 0 12 12', refX: ref, refY: 6, markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs); el('path', { d, fill: relleno, stroke: '#6e7781', 'stroke-width': 1.2 }, mk); };
+  m(svg.id + '-flecha', 'M1,1 L11,6 L1,11', 'none', 11);
+  m(svg.id + '-triangulo', 'M1,1 L11,6 L1,11 Z', '#fff', 11);
+  m(svg.id + '-rombo', 'M1,6 L6,1.5 L11,6 L6,10.5 Z', '#6e7781', 1);
+}
+function estiloArista(p, r, svgId) {
+  p.classList.add('t-' + r.tipo);
+  if (r.tipo === 'implementa' || r.tipo === 'herencia') p.setAttribute('marker-end', `url(#${svgId}-triangulo)`);
+  else if (r.tipo === 'composicion') p.setAttribute('marker-start', `url(#${svgId}-rombo)`);
+  else if (r.tipo !== 'asociacion' && r.tipo !== 'referencia') p.setAttribute('marker-end', `url(#${svgId}-flecha)`);
+}
+function leyenda(cont, tipos) {
+  cont.innerHTML = tipos.map(([t, txt]) => {
+    const m = t === 'implementa' ? 'triangulo' : t === 'composicion' ? 'rombo' : (t === 'asociacion' || t === 'referencia') ? '' : 'flecha';
+    const svgId = cont.id.replace('ley-', 'svg-');
+    const mk = m ? (m === 'rombo' ? `marker-start="url(#${svgId}-${m})"` : `marker-end="url(#${svgId}-${m})"`) : '';
+    return `<span class="ley"><svg><line class="t-${t}" x1="${m === 'rombo' ? 6 : 0}" y1="5" x2="${m && m !== 'rombo' ? 26 : 34}" y2="5" stroke="#6e7781" stroke-width="1.3" ${mk}/></svg>${txt}</span>`;
+  }).join('');
+}
+
+/* ---------------- Panel de detalle ---------------- */
+function firma(m) { return `${m.vis} <span class="n">${esc(m.nombre)}</span>(${m.params.map(p => `${esc(p.nombre)}: <span class="t">${esc(p.tipo)}</span>`).join(', ')}): <span class="t">${esc(m.retorno)}</span>`; }
+function esAccesor(m) { return /^(get|set|is)[A-Z]/.test(m.nombre) && m.params.length <= 1 && !m.doc; }
+function chipClase(n, extra = '') { const c = POR_NOMBRE[n]; return `<button class="chip" data-ir="${n}"><i style="background:${COLOR[c.modulo]}"></i>${n}${extra}</button>`; }
+function detalle(nombre) {
+  const c = POR_NOMBRE[nombre], d = $('#detalle');
+  if (!c) { d.innerHTML = '<p class="vacio">Selecciona una clase para ver sus atributos, métodos y relaciones.</p>'; return; }
+  let html = `<div class="estereotipo">${ESTEREO(c)}${c.abstracta ? ' · abstracta' : ''}</div><h2>${esc(c.nombre)}</h2>
+    <div class="rel" style="margin:6px 0"><span class="chip" style="cursor:default"><i style="background:${COLOR[c.modulo]}"></i>${c.modulo}</span><span class="chip" style="cursor:default">${c.capa}</span></div>
+    <div class="ruta">${esc(c.archivo)} · ${c.lineas} líneas</div>`;
+  if (c.doc) html += `<div class="doc">${esc(c.doc)}</div>`;
+  if (c.extiende.length || c.implementa.length) html += `<div class="miembro" style="margin-top:8px">${c.extiende.length ? 'extends <span class="t">' + esc(c.extiende.join(', ')) + '</span> ' : ''}${c.implementa.length ? 'implements <span class="t">' + esc(c.implementa.join(', ')) + '</span>' : ''}</div>`;
+  if (c.endpoints.length) html += `<h3>Endpoints (${c.endpoints.length})</h3>` + c.metodos.filter(m => m.http).map(m => { const [v, ...r] = m.http.split(' '); return `<div class="miembro"><span class="verbo ${v}">${v}</span>${esc(r.join(' '))}<small>${esc(m.nombre)}() ${m.doc ? '— ' + esc(m.doc) : ''}</small></div>`; }).join('');
+  if (c.constantes.length) html += `<h3>Valores</h3><div class="miembro">${c.constantes.map(esc).join(', ')}</div>`;
+  if (c.atributos.length) {
+    const titulo = c.tipo === 'record' ? 'Componentes' : (c.capa === 'Servicio' || c.capa === 'Controlador') ? 'Atributos (dependencias inyectadas)' : 'Atributos';
+    html += `<h3>${titulo} (${c.atributos.length})</h3>` + c.atributos.map(a => `<div class="miembro ${a.estatico ? 'estatico' : ''}">${a.vis} ${esc(a.nombre)}: <span class="t">${esc(a.tipo)}</span>${a.valor ? ' = ' + esc(a.valor) : ''}</div>`).join('');
+  }
+  if (c.metodos.length) {
+    const acc = c.metodos.filter(esAccesor), otros = c.metodos.filter(m => !esAccesor(m));
+    const orden = { '+': 0, '~': 1, '#': 2, '-': 3 };
+    otros.sort((a, b) => orden[a.vis] - orden[b.vis]);
+    html += `<h3>Métodos (${c.metodos.length})</h3>` + otros.map(m => `<div class="miembro ${m.estatico ? 'estatico' : ''}">${firma(m)}${m.doc ? `<small>${esc(m.doc)}</small>` : ''}</div>`).join('');
+    if (acc.length) html += `<details><summary>${acc.length} getters y setters</summary>${acc.map(m => `<div class="miembro">${firma(m)}</div>`).join('')}</details>`;
+  }
+  if (c.anidados.length) html += `<h3>Tipos internos (${c.anidados.length})</h3>` + c.anidados.map(a => `<details><summary><b>${esc(a.nombre)}</b> <span style="color:var(--tinta-3)">${({ record: 'registro', enum: 'enumeración', class: 'clase', interface: 'interfaz' })[a.tipo]}</span></summary>
+      ${a.constantes.length ? `<div class="miembro">${a.constantes.map(esc).join(', ')}</div>` : ''}
+      ${a.atributos.map(x => `<div class="miembro">${esc(x.nombre)}: <span class="t">${esc(x.tipo)}</span></div>`).join('')}
+      ${a.metodos.filter(m => m.vis !== '-').map(m => `<div class="miembro">${firma(m)}</div>`).join('')}</details>`).join('');
+  const grupo = (lista, lado) => {
+    const por = {}; lista.forEach(r => { (por[r.tipo] = por[r.tipo] || []).push(r); });
+    return Object.entries(por).map(([t, rs]) => `<div style="margin:6px 0 2px;font-size:12px;color:var(--tinta-2)">${lado === 'sale' ? TXT_REL[t] + ' →' : '← ' + ({ usa: 'la usan', gestiona: 'la gestiona', implementa: 'la implementan', herencia: 'la heredan', asociacion: 'asociada desde', composicion: 'contenida en', referencia: 'la referencian por id' })[t]}</div>
+      <div class="rel">${rs.map(r => chipClase(lado === 'sale' ? r.a : r.de, r.rol && r.tipo !== 'usa' ? ` <small>${esc(r.rol)}</small>` : '')).join('')}</div>`).join('');
+  };
+  if (SALEN[c.nombre].length || ENTRAN[c.nombre].length) {
+    html += `<h3>Relaciones</h3>${grupo(SALEN[c.nombre], 'sale')}${grupo(ENTRAN[c.nombre], 'entra')}`;
+  }
+  if (c.dependeDe && c.dependeDe.length) html += `<details style="margin-top:8px"><summary>Tipos que aparecen en sus métodos públicos (${c.dependeDe.length})</summary><div class="rel" style="margin-top:6px">${c.dependeDe.map(n => chipClase(n)).join('')}</div></details>`;
+  html += `<div class="acciones">${vista === 'dominio' && c.capa !== 'Entidad' ? '' : ''}
+    ${c.capa === 'Entidad' && vista !== 'dominio' ? '<button class="btn" data-vista-ir="dominio">Ver en el modelo de dominio</button>' : ''}
+    ${vista === 'dominio' ? '<button class="btn" data-vista-ir="capas">Ver en la arquitectura</button>' : ''}</div>`;
+  d.innerHTML = html; d.scrollTop = 0;
+  d.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => seleccionar(b.dataset.ir, true));
+  d.querySelectorAll('[data-vista-ir]').forEach(b => b.onclick = () => { const v = b.dataset.vistaIr; irA(v); seleccionar(c.nombre, true); });
+}
+
+function seleccionar(nombre, centrar) {
+  if (vista === 'dominio' && POR_NOMBRE[nombre]?.capa !== 'Entidad') irA('capas');
+  if (vista === 'capas') capas.seleccionar(nombre, centrar); else if (vista === 'dominio') dominio.seleccionar(nombre, centrar);
+  detalle(nombre);
+}
+
+/* ================= Vista: arquitectura por capas ================= */
+const capas = (() => {
+  const COLS = [
+    { titulo: 'Seguridad', capas: ['Seguridad', 'Aplicación'] },
+    { titulo: 'Controladores', capas: ['Controlador'] },
+    { titulo: 'Servicios', capas: ['Servicio'] },
+    { titulo: 'Repositorios e integraciones', capas: ['Repositorio', 'Integración'] },
+    { titulo: 'Entidades y DTO', capas: ['Entidad', 'DTO'] }
+  ];
+  const SUB = { Repositorio: 'Repositorios (base de datos)', Integración: 'Integraciones externas', Entidad: 'Entidades (tablas)', DTO: 'DTO (entrada y salida de la API)', Seguridad: 'Seguridad (JWT y filtros)', Aplicación: 'Arranque' };
+  const W = 228, H = 26, G = 6, PASO_X = 330;
+  const svg = $('#svg-capas'); marcadores(svg);
+  const g = el('g', {}, svg), gA = el('g', { class: 'aristas' }, g), gC = el('g', {}, g);
+  const pos = {};
+  let alto = 0, listo = false, sel = null, modulo = null;
+  const pz = panZoom($('#lz-capas'), svg, g, () => ({ w: PASO_X * (COLS.length - 1) + W, h: alto }));
+
+  function construir() {
+    COLS.forEach((col, i) => {
+      const x = i * PASO_X; let y = 0;
+      el('text', { x, y: -14, class: 'cabeza-col' }, gC).textContent = col.titulo;
+      col.capas.forEach((cp, j) => {
+        const lista = D.clases.filter(c => c.capa === cp).sort((a, b) => ORDEN_MOD[a.modulo] - ORDEN_MOD[b.modulo] || a.nombre.localeCompare(b.nombre));
+        if (!lista.length) return;
+        if (col.capas.length > 1) { if (j > 0) y += 18; el('text', { x, y: y + 4, class: 'sub-col' }, gC).textContent = SUB[cp]; y += 12; }
+        lista.forEach(c => {
+          const gr = el('g', { class: 'caja', 'data-n': c.nombre, transform: `translate(${x},${y})` }, gC);
+          el('rect', { class: 'fondo', width: W, height: H, rx: 5 }, gr);
+          el('rect', { width: 5, height: H, rx: 2, fill: COLOR[c.modulo] }, gr);
+          const t = el('text', { x: 12, y: 17 }, gr); t.textContent = c.nombre;
+          if (c.tipo === 'interface' || c.tipo === 'enum') { const s = el('text', { x: W - 8, y: 17, 'text-anchor': 'end', style: 'font-size:10px;fill:#8c959f;font-style:italic' }, gr); s.textContent = c.tipo === 'interface' ? 'interfaz' : 'enum'; }
+          const ep = c.endpoints.length ? `${c.endpoints.length} endpoints · ` : '';
+          el('title', {}, gr).textContent = `${c.nombre}\n${ep}${c.doc || ''}`;
+          gr.onclick = () => seleccionar(c.nombre);
+          pos[c.nombre] = { x, y, col: i };
+          y += H + G;
+        });
+      });
+      alto = Math.max(alto, y);
+    });
+    D.relaciones.forEach(r => {
+      const a = pos[r.de], b = pos[r.a]; if (!a || !b) return;
+      let d;
+      const ay = a.y + H / 2, by = b.y + H / 2;
+      if (b.col > a.col) { const x1 = a.x + W, x2 = b.x, dx = (x2 - x1) / 2; d = `M${x1},${ay} C${x1 + dx},${ay} ${x2 - dx},${by} ${x2},${by}`; }
+      else if (b.col < a.col) { const x1 = a.x, x2 = b.x + W, dx = (x1 - x2) / 2; d = `M${x1},${ay} C${x1 - dx},${ay} ${x2 + dx},${by} ${x2},${by}`; }
+      else { const x1 = a.x + W, o = 28 + Math.min(70, Math.abs(by - ay) * .12); d = `M${x1},${ay} C${x1 + o},${ay} ${x1 + o},${by} ${x1},${by}`; }
+      const p = el('path', { d, 'data-de': r.de, 'data-a': r.a }, gA);
+      estiloArista(p, r, svg.id);
+      p._r = r;
+    });
+    leyenda($('#ley-capas'), [['usa', 'usa (inyección)'], ['gestiona', 'repositorio gestiona entidad'], ['implementa', 'implementa interfaz'], ['asociacion', 'asociación JPA'], ['composicion', 'composición'], ['referencia', 'referencia por id']]);
+    listo = true;
+  }
+
+  function alcanzables(n) {   // todo lo que se ejecuta "debajo" de la clase
+    const vis = new Set([n]), cola = [n];
+    while (cola.length) { const x = cola.shift(); SALEN[x].forEach(r => { if (['usa', 'gestiona', 'implementa', 'herencia'].includes(r.tipo) && !vis.has(r.a)) { vis.add(r.a); cola.push(r.a); } }); }
+    return vis;
+  }
+
+  function pintar() {
+    const cadena = $('#cadena').checked, todas = $('#todas').checked;
+    const q = $('#buscar').value.trim().toLowerCase();
+    let activos = null, aristaOk = () => todas;
+    if (sel) {
+      if (cadena) { activos = alcanzables(sel); ENTRAN[sel].forEach(r => activos.add(r.de)); aristaOk = r => (activos.has(r.de) && activos.has(r.a) && (alcanzables(sel).has(r.de) && ['usa','gestiona','implementa','herencia'].includes(r.tipo))) || r.a === sel; }
+      else { activos = new Set([sel]); SALEN[sel].forEach(r => activos.add(r.a)); ENTRAN[sel].forEach(r => activos.add(r.de)); aristaOk = r => r.de === sel || r.a === sel; }
+    } else if (modulo) {
+      activos = new Set(D.clases.filter(c => c.modulo === modulo).map(c => c.nombre));
+      const vecinos = new Set(); D.relaciones.forEach(r => { if (activos.has(r.de)) vecinos.add(r.a); if (activos.has(r.a)) vecinos.add(r.de); });
+      const nucleo = new Set(activos); vecinos.forEach(v => activos.add(v));
+      aristaOk = r => nucleo.has(r.de) && nucleo.has(r.a) || (nucleo.has(r.de) || nucleo.has(r.a));
+    }
+    gC.querySelectorAll('.caja').forEach(c => {
+      const n = c.dataset.n, cl = c.classList;
+      cl.toggle('sel', n === sel);
+      cl.toggle('tenue', !!activos && !activos.has(n));
+      cl.toggle('vecina', !!activos && activos.has(n) && n !== sel && (!modulo || POR_NOMBRE[n].modulo !== modulo || !!sel));
+      cl.toggle('hallada', !!q && n.toLowerCase().includes(q));
+    });
+    gA.querySelectorAll('path').forEach(p => {
+      const ok = aristaOk(p._r);
+      p.classList.toggle('oculta', !ok && !todas);
+      p.classList.toggle('tenue', !ok && todas);
+      p.classList.toggle('fuerte', ok && !!sel);
+      if (ok) gA.appendChild(p);
+    });
+  }
+
+  // Filtros por módulo
+  $('#chips').innerHTML = MODULOS.map(([n, c]) => `<button class="chip" data-m="${n}" aria-pressed="false"><i style="background:${c}"></i>${n}</button>`).join('');
+  $('#chips').querySelectorAll('.chip').forEach(b => b.onclick = () => filtrar(modulo === b.dataset.m ? null : b.dataset.m));
+  function filtrar(m) { modulo = m; sel = null; detalle(null); $('#chips').querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); pintar(); }
+  $('#cadena').onchange = $('#todas').onchange = () => pintar();
+  $('#buscar').oninput = () => {
+    pintar();
+    const q = $('#buscar').value.trim().toLowerCase(); if (!q) return;
+    const hall = D.clases.filter(c => c.nombre.toLowerCase().includes(q));
+    if (hall.length === 1 || hall.some(c => c.nombre.toLowerCase() === q)) seleccionar((hall.find(c => c.nombre.toLowerCase() === q) || hall[0]).nombre, true);
+  };
+  $('#limpiar').onclick = () => { $('#buscar').value = ''; $('#cadena').checked = false; $('#todas').checked = false; filtrar(null); };
+  $('#lz-capas').addEventListener('clicvacio', () => { if (sel) { sel = null; detalle(null); pintar(); } });
+
+  return {
+    mostrar() { if (!listo) { construir(); requestAnimationFrame(() => pz.ajustar()); } pintar(); },
+    seleccionar(n, centrar) { if (!listo) construir(); sel = n; pintar(); if (centrar && pos[n]) pz.centrarEn(pos[n].x + W / 2, pos[n].y); },
+    filtrar(m) { if (!listo) construir(); filtrar(m); },
+    cadena(n) { $('#cadena').checked = true; this.seleccionar(n, false); requestAnimationFrame(() => pz.ajustar()); }
+  };
+})();
+
+/* ================= Vista: modelo de dominio ================= */
+const dominio = (() => {
+  // Ubicación de cada entidad (columna, orden): agrupadas por proceso del negocio.
+  const COLUMNAS = [
+    ['Rol', 'Empleado', 'Sede', 'Configuracion', 'SerieComprobante'],
+    ['Proveedor', 'IngresoMercaderia', 'Producto', 'StockSede', 'Gasto'],
+    ['Cliente', 'TicketPedido', 'TicketDetalle', 'Caja', 'SesionCaja', 'CajaPausa'],
+    ['Venta', 'VentaDetalle', 'Devolucion', 'DevolucionDetalle'],
+    ['DocumentoElectronico', 'Comprobante', 'NotaCredito']
+  ];
+  const FUENTE = '11px ui-monospace, "Cascadia Mono", Consolas, monospace', LIN = 15, CAB = 38, SEPX = 90, SEPY = 46;
+  const svg = $('#svg-dominio'); marcadores(svg);
+  const g = el('g', {}, svg), gA = el('g', { class: 'aristas' }, g), gC = el('g', {}, g);
+  let listo = false, sel = null, caja = {}, ancho = 0, alto = 0;
+  const pz = panZoom($('#lz-dominio'), svg, g, () => ({ w: ancho, h: alto }));
+  const entidades = D.clases.filter(c => c.capa === 'Entidad');
+  const colocadas = new Set(COLUMNAS.flat());
+  entidades.forEach(c => { if (!colocadas.has(c.nombre)) COLUMNAS[COLUMNAS.length - 1].push(c.nombre); });
+
+  const lineasDe = c => {
+    if (c.tipo === 'enum') return c.constantes.map(k => ({ t: k }));
+    if (c.tipo === 'interface') return c.metodos.filter(m => !/^(get|set)/.test(m.nombre)).map(m => ({ t: `+ ${m.nombre}(): ${m.retorno}` }));
+    return c.atributos.filter(a => !a.estatico).map(a => ({ t: `${a.vis} ${a.nombre}: ${a.tipo.replace(/^List<(\w+)>$/, '$1[*]')}`, fk: /Id$/.test(a.nombre) && a.nombre !== 'id' }));
+  };
+
+  function construir() {
+    gA.innerHTML = ''; gC.innerHTML = ''; caja = {}; ancho = 0; alto = 0;
+    const conAtr = $('#atributos').checked;
+    let x = 0;
+    COLUMNAS.forEach(col => {
+      const items = col.map(n => POR_NOMBRE[n]).filter(Boolean);
+      const anchoCol = Math.max(...items.map(c => Math.max(medir(c.nombre, '700 12.5px system-ui') + 30, conAtr ? Math.max(0, ...lineasDe(c).map(l => medir(l.t, FUENTE))) + 22 : 0, 150)));
+      let y = 0;
+      items.forEach(c => {
+        const lineas = conAtr ? lineasDe(c) : [];
+        const hC = CAB + (lineas.length ? lineas.length * LIN + 10 : 0);
+        const gr = el('g', { class: 'caja entidad', 'data-n': c.nombre, transform: `translate(${x},${y})` }, gC);
+        el('rect', { class: 'fondo', width: anchoCol, height: hC, rx: 4 }, gr);
+        el('rect', { width: anchoCol, height: 4, fill: COLOR[c.modulo], rx: 2 }, gr);
+        const est = c.tipo === 'enum' ? '«enumeración»' : c.tipo === 'interface' ? '«interfaz»' : '«entidad»';
+        el('text', { x: anchoCol / 2, y: 17, 'text-anchor': 'middle', class: 'estereo' }, gr).textContent = est;
+        el('text', { x: anchoCol / 2, y: 31, 'text-anchor': 'middle', class: 'titulo-e' }, gr).textContent = c.nombre;
+        if (lineas.length) {
+          el('line', { x1: 0, x2: anchoCol, y1: CAB, y2: CAB, stroke: '#c5ccd3' }, gr);
+          lineas.forEach((l, i) => { el('text', { x: 10, y: CAB + 14 + i * LIN, class: 'atr' + (l.fk ? ' fk' : '') }, gr).textContent = l.t; });
+        }
+        el('title', {}, gr).textContent = c.doc || c.nombre;
+        gr.onclick = () => seleccionar(c.nombre);
+        caja[c.nombre] = { x, y, w: anchoCol, h: hC };
+        y += hC + SEPY;
+      });
+      alto = Math.max(alto, y - SEPY);
+      x += anchoCol + SEPX;
+    });
+    ancho = x - SEPX;
+
+    // Relaciones entre entidades (una sola línea por par en las composiciones)
+    const rels = D.relaciones.filter(r => caja[r.de] && caja[r.a] && ['asociacion', 'composicion', 'referencia', 'implementa', 'herencia'].includes(r.tipo));
+    const comp = rels.filter(r => r.tipo === 'composicion');
+    rels.filter(r => !(r.tipo === 'asociacion' && comp.some(k => k.de === r.a && k.a === r.de))).forEach(r => {
+      const A = caja[r.de], B = caja[r.a];
+      const p1 = borde(A, B), p2 = borde(B, A);
+      const ln = el('line', { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, 'data-de': r.de, 'data-a': r.a }, gA);
+      estiloArista(ln, r, svg.id); ln._r = r;
+      const rot = [];
+      if (r.mult) rot.push(etiqueta(p2, p1, r.mult));
+      if (r.multOrigen) rot.push(etiqueta(p1, p2, r.multOrigen));
+      if (r.rol && r.tipo !== 'composicion') { const t = el('text', { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 - 4, 'text-anchor': 'middle', class: 'rotulo' }, gA); t.textContent = r.rol; rot.push(t); }
+      ln._rot = rot;
+    });
+    leyenda($('#ley-dominio'), [['asociacion', 'asociación (@ManyToOne)'], ['composicion', 'composición: el todo contiene sus detalles'], ['referencia', 'referencia por id (sin @ManyToOne)'], ['implementa', 'implementa interfaz']]);
+    listo = true;
+  }
+  function borde(A, B) {   // punto del borde de A en dirección al centro de B
+    const ax = A.x + A.w / 2, ay = A.y + A.h / 2, bx = B.x + B.w / 2, by = B.y + B.h / 2;
+    const dx = bx - ax, dy = by - ay; if (!dx && !dy) return { x: ax, y: ay };
+    const s = Math.min(Math.abs((A.w / 2) / (dx || 1e-9)), Math.abs((A.h / 2) / (dy || 1e-9)));
+    return { x: ax + dx * s, y: ay + dy * s };
+  }
+  function etiqueta(p, q, txt) {   // cerca de p, sobre la línea p→q
+    const dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy) || 1;
+    const x = p.x + dx / L * 16 - dy / L * 9, y = p.y + dy / L * 16 + dx / L * 9 + 4;
+    const t = el('text', { x, y, 'text-anchor': 'middle', class: 'rotulo', style: 'font-weight:700' }, gA); t.textContent = txt; return t;
+  }
+  function pintar() {
+    const activos = sel ? new Set([sel, ...SALEN[sel].map(r => r.a), ...ENTRAN[sel].map(r => r.de)]) : null;
+    gC.querySelectorAll('.caja').forEach(c => { const n = c.dataset.n; c.classList.toggle('sel', n === sel); c.classList.toggle('tenue', !!activos && !activos.has(n)); });
+    gA.querySelectorAll('line').forEach(l => {
+      const ok = !sel || l._r.de === sel || l._r.a === sel;
+      l.classList.toggle('tenue', !ok); l.classList.toggle('fuerte', !!sel && ok);
+      (l._rot || []).forEach(t => t.classList.toggle('oculta', !ok));
+    });
+  }
+  $('#atributos').onchange = () => { construir(); pintar(); pz.ajustar(); };
+  $('#limpiar-d').onclick = () => { sel = null; detalle(null); pintar(); pz.ajustar(); };
+  $('#lz-dominio').addEventListener('clicvacio', () => { if (sel) { sel = null; detalle(null); pintar(); } });
+  return {
+    mostrar() { if (!listo) { construir(); requestAnimationFrame(() => pz.ajustar()); } pintar(); },
+    seleccionar(n, centrar) { if (!listo) construir(); sel = n; pintar(); if (centrar && caja[n]) pz.centrarEn(caja[n].x + caja[n].w / 2, caja[n].y + caja[n].h / 2); }
+  };
+})();
+
+/* ================= Vista: cómo funciona ================= */
+(() => {
+  const cuenta = cp => D.clases.filter(c => cp.includes(c.capa)).length;
+  const PASOS = [
+    ['Navegador', 'Pantallas HTML + JavaScript en <code>static/</code>. Envían el token JWT en cada llamada.', null, null],
+    ['Seguridad', '<b>JwtFiltro</b> valida el token y la sesión única; <b>SecurityConfig</b> decide qué rol entra a cada ruta.', ['Seguridad'], 'JwtFiltro'],
+    ['Controladores', 'Reciben la petición REST (<code>/api/…</code>), validan los datos y llaman al servicio.', ['Controlador'], null],
+    ['Servicios', 'Aquí viven las reglas del negocio: stock, cobro, caja, comprobantes, finanzas.', ['Servicio'], null],
+    ['Repositorios', 'Leen y guardan en MySQL con Spring Data JPA (o SQL directo en el dashboard).', ['Repositorio'], null],
+    ['Entidades', 'Cada una es una tabla de la base de datos <code>ferrecorp</code>.', ['Entidad'], null]
+  ];
+  $('#flujo').innerHTML = PASOS.map(([t, d, cp], i) => `<div class="paso" data-i="${i}"><div class="num">${i + 1}</div><b>${t}</b><span>${d}</span>${cp ? `<div><span class="cuenta">${cuenta(cp)} clases</span></div>` : ''}</div>`).join('');
+  document.querySelectorAll('.paso').forEach(p => p.onclick = () => {
+    const i = +p.dataset.i; if (i === 0) return;
+    if (i === 5) { irA('dominio'); return; }
+    irA('capas'); const ej = { 1: 'JwtFiltro', 2: 'CobroController', 3: 'CobroService', 4: 'VentaRepository' }[i];
+    if (POR_NOMBRE[ej]) seleccionar(ej, true);
+  });
+  const EJ = [
+    ['CobroController', '<code>POST /api/cobro/tickets/{id}/cobrar</code> llega a'],
+    ['CobroService', 'que valida el pago, descuenta el stock y crea la venta con'],
+    ['TicketPedidoRepository', 'para bloquear el ticket pendiente;'],
+    ['StockSedeRepository', 'para descontar el stock de la sede;'],
+    ['ComprobanteService', 'que numera la boleta o factura;'],
+    ['FacturacionElectronicaService', 'que la envía a SUNAT mediante'],
+    ['NubefactCliente', '(si no responde, queda «pendiente de envío»).']
+  ].filter(([n]) => POR_NOMBRE[n]);
+  $('#ejemplo').innerHTML = EJ.map(([n, t]) => `<li>${t} <button class="enlace" data-n="${n}">${n}</button></li>`).join('') +
+    `<li><button class="enlace" id="ver-cadena">Ver la cadena completa de CobroController →</button></li>`;
+  $('#ejemplo').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { irA('capas'); seleccionar(b.dataset.n, true); });
+  $('#ver-cadena').onclick = () => { irA('capas'); capas.cadena('CobroController'); detalle('CobroController'); };
+  $('#modulos').innerHTML = MODULOS.map(([n, c, d]) => `<div class="modulo" style="border-left-color:${c}" data-m="${n}"><b>${n}</b><span>${d}</span><span>${D.clases.filter(x => x.modulo === n).length} clases</span></div>`).join('');
+  $('#modulos').querySelectorAll('.modulo').forEach(m => m.onclick = () => { irA('capas'); capas.filtrar(m.dataset.m); });
+})();
+irA('como');
+</script>
+</body>
+</html>

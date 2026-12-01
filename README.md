@@ -82,5 +82,7 @@ El enlace cambia cada vez y deja de funcionar al cerrar la ventana. Usa contrase
 - `docs/modelo-datos.md`: modelo de datos y plan de sprints.
 - `docs/sprint-1.md` a `docs/sprint-6.md`: lo planificado y lo entregado en cada sprint.
 - `docs/cambios-realizados.md`: bitácora de cambios frente a los requisitos originales.
+- `docs/diagrama-clases.html`: diagrama de clases interactivo (ábrelo en el navegador). Se genera del código con
+  `node scripts/diagrama-clases/generar.js`; vuelve a ejecutarlo cuando cambien las clases.
 
 El informe de requisitos del curso (`docs/informe-inso.md`) no se publica en este repositorio.
