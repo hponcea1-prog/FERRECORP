@@ -33,7 +33,7 @@ public class CobroController {
 
     /** C32: tickets por cobrar de la sede del Cajero. */
     @GetMapping("/tickets/pendientes")
-    public java.util.List<TicketPorCobrarResponse> pendientes(@AuthenticationPrincipal EmpleadoAutenticado actual) {
+    public TicketsPorCobrarResponse pendientes(@AuthenticationPrincipal EmpleadoAutenticado actual) {
         return servicio.ticketsPorCobrar(actual);
     }
 

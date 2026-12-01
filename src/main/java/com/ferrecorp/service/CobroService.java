@@ -6,6 +6,7 @@ import com.ferrecorp.model.*;
 import com.ferrecorp.model.Venta.MetodoPago;
 import com.ferrecorp.repository.*;
 import com.ferrecorp.security.EmpleadoAutenticado;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,8 @@ import java.util.Objects;
 public class CobroService {
 
     private static final ZoneId LIMA = ZoneId.of("America/Lima");
+    /** C39: cuántos tickets por cobrar se muestran como máximo (los más antiguos primero). */
+    static final int MAX_POR_COBRAR = 50;
     private static final DateTimeFormatter AAAAMMDD = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     private final TicketPedidoRepository tickets;
@@ -70,10 +73,13 @@ public class CobroService {
      * o el Cajero se confunde al escribirlo. Requiere la caja abierta, igual que buscar por número.
      */
     @Transactional(readOnly = true)
-    public List<TicketPorCobrarResponse> ticketsPorCobrar(EmpleadoAutenticado cajero) {
+    public TicketsPorCobrarResponse ticketsPorCobrar(EmpleadoAutenticado cajero) {
         sesionCajaService.sesionActiva(cajero);
-        return tickets.findBySedeIdAndEstadoOrderByFechaCreacionAsc(cajero.sedeId(), TicketPedido.Estado.PENDIENTE)
-                .stream().map(TicketPorCobrarResponse::de).toList();
+        // C39: solo los más antiguos, en una consulta; el total se cuenta aparte para mostrarlo en pantalla.
+        List<TicketPorCobrarResponse> primeros = tickets.porCobrar(cajero.sedeId(), PageRequest.of(0, MAX_POR_COBRAR))
+                .stream().map(TicketPorCobrarResponse::deFila).toList();
+        long total = primeros.size() < MAX_POR_COBRAR ? primeros.size() : tickets.contarPorCobrar(cajero.sedeId());
+        return new TicketsPorCobrarResponse(total, primeros);
     }
 
     /** CU23: anular un ticket pendiente con motivo. El stock no cambia. */

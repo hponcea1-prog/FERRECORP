@@ -3,14 +3,19 @@ package com.ferrecorp.controller;
 import com.ferrecorp.dto.DashboardDtos.*;
 import com.ferrecorp.repository.DashboardRepository.Agrupar;
 import com.ferrecorp.security.EmpleadoAutenticado;
+import com.ferrecorp.service.CacheCorta;
 import com.ferrecorp.service.DashboardService;
 import com.ferrecorp.service.DashboardService.OrdenTop;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Dashboard del dueño (Sprint 7, C30). Solo el Encargado (SecurityConfig); el de sede ve solo la suya (PS7-1).
@@ -21,6 +26,11 @@ import java.util.List;
 public class DashboardController {
 
     private final DashboardService servicio;
+    /**
+     * C39: cada respuesta se guarda 30 s. El panel pide 9 consultas pesadas a la vez y suele recargarse;
+     * así los números pueden tener hasta 30 s de antigüedad. La clave incluye la sede que el empleado puede ver.
+     */
+    private final CacheCorta<List<Object>, Object> cache = new CacheCorta<>(Duration.ofSeconds(30), 500);
 
     public DashboardController(DashboardService servicio) {
         this.servicio = servicio;
@@ -31,7 +41,7 @@ public class DashboardController {
                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                    @RequestParam(required = false) Long sedeId,
                                    @AuthenticationPrincipal EmpleadoAutenticado actual) {
-        return servicio.resumen(desde, hasta, sedeId, actual);
+        return guardado(actual, sedeId, () -> servicio.resumen(desde, hasta, sedeId, actual), "resumen", desde, hasta);
     }
 
     /** HU7.2: {@code agrupar} = sede, vendedor, cajero, caja, metodo o comprobante. */
@@ -41,7 +51,7 @@ public class DashboardController {
                                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                     @RequestParam(required = false) Long sedeId,
                                     @AuthenticationPrincipal EmpleadoAutenticado actual) {
-        return servicio.ingresos(agrupar, desde, hasta, sedeId, actual);
+        return guardado(actual, sedeId, () -> servicio.ingresos(agrupar, desde, hasta, sedeId, actual), "ingresos", agrupar, desde, hasta);
     }
 
     @GetMapping("/tendencia")
@@ -49,7 +59,7 @@ public class DashboardController {
                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                        @RequestParam(required = false) Long sedeId,
                                        @AuthenticationPrincipal EmpleadoAutenticado actual) {
-        return servicio.tendencia(desde, hasta, sedeId, actual);
+        return guardado(actual, sedeId, () -> servicio.tendencia(desde, hasta, sedeId, actual), "tendencia", desde, hasta);
     }
 
     @GetMapping("/horas")
@@ -57,7 +67,7 @@ public class DashboardController {
                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                  @RequestParam(required = false) Long sedeId,
                                  @AuthenticationPrincipal EmpleadoAutenticado actual) {
-        return servicio.horas(desde, hasta, sedeId, actual);
+        return guardado(actual, sedeId, () -> servicio.horas(desde, hasta, sedeId, actual), "horas", desde, hasta);
     }
 
     /** HU7.5: {@code orden} = unidades, ingresos o ganancia. */
@@ -67,7 +77,7 @@ public class DashboardController {
                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                   @RequestParam(required = false) Long sedeId,
                                   @AuthenticationPrincipal EmpleadoAutenticado actual) {
-        return servicio.top(orden, desde, hasta, sedeId, actual);
+        return guardado(actual, sedeId, () -> servicio.top(orden, desde, hasta, sedeId, actual), "top", orden, desde, hasta);
     }
 
     @GetMapping("/productos/menos")
@@ -75,7 +85,7 @@ public class DashboardController {
                                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                     @RequestParam(required = false) Long sedeId,
                                     @AuthenticationPrincipal EmpleadoAutenticado actual) {
-        return servicio.menos(desde, hasta, sedeId, actual);
+        return guardado(actual, sedeId, () -> servicio.menos(desde, hasta, sedeId, actual), "menos", desde, hasta);
     }
 
     /** HU7.6 / PS7-9: {@code dias} = 7, 15, 30, 60 o 90. */
@@ -83,7 +93,7 @@ public class DashboardController {
     public List<FilaSinVentas> sinVentas(@RequestParam(defaultValue = "30") int dias,
                                          @RequestParam(required = false) Long sedeId,
                                          @AuthenticationPrincipal EmpleadoAutenticado actual) {
-        return servicio.sinVentas(dias, sedeId, actual);
+        return guardado(actual, sedeId, () -> servicio.sinVentas(dias, sedeId, actual), "sinVentas", dias);
     }
 
     @GetMapping("/productos/margen-negativo")
@@ -92,7 +102,7 @@ public class DashboardController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @RequestParam(required = false) Long sedeId,
             @AuthenticationPrincipal EmpleadoAutenticado actual) {
-        return servicio.margenNegativo(desde, hasta, sedeId, actual);
+        return guardado(actual, sedeId, () -> servicio.margenNegativo(desde, hasta, sedeId, actual), "margenNegativo", desde, hasta);
     }
 
     @GetMapping("/alertas")
@@ -100,6 +110,14 @@ public class DashboardController {
                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                 @RequestParam(required = false) Long sedeId,
                                 @AuthenticationPrincipal EmpleadoAutenticado actual) {
-        return servicio.alertas(desde, hasta, sedeId, actual);
+        return guardado(actual, sedeId, () -> servicio.alertas(desde, hasta, sedeId, actual), "alertas", desde, hasta);
+    }
+
+    /** Devuelve la respuesta guardada para estos filtros y este alcance de sede, o la calcula. */
+    @SuppressWarnings("unchecked")
+    private <T> T guardado(EmpleadoAutenticado actor, Long sedeId, Supplier<T> calcular, Object... filtros) {
+        List<Object> clave = new ArrayList<>(Arrays.asList(filtros));
+        clave.add(actor.esGeneral() ? sedeId : actor.sedeId()); // PS7-1: el de sede solo comparte caché con su sede
+        return (T) cache.obtener(clave, calcular::get);
     }
 }

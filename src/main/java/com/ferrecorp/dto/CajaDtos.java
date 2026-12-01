@@ -127,12 +127,16 @@ public final class CajaDtos {
     public record TicketPorCobrarResponse(Long id, String numero, LocalDateTime fechaCreacion, String vendedor,
                                           String cliente, String tipoComprobante, BigDecimal total) {
 
-        public static TicketPorCobrarResponse de(TicketPedido t) {
-            String cliente = t.getCliente() == null ? "Clientes varios"
-                    : t.getCliente().getNumeroDocumento() + " " + t.getCliente().getNombreRazonSocial();
-            return new TicketPorCobrarResponse(t.getId(), t.getNumero(), t.getFechaCreacion(), t.getVendedor().getNombres(),
-                    cliente, t.getTipoComprobante().name(), t.getTotal());
+        /** Arma la fila a partir de las columnas de {@code TicketPedidoRepository.porCobrar} (C39). */
+        public static TicketPorCobrarResponse deFila(Object[] f) {
+            String cliente = f[4] == null ? "Clientes varios" : f[4] + " " + f[5];
+            return new TicketPorCobrarResponse((Long) f[0], (String) f[1], (LocalDateTime) f[2], (String) f[3],
+                    cliente, ((TicketPedido.TipoComprobante) f[6]).name(), (BigDecimal) f[7]);
         }
+    }
+
+    /** C39: los primeros tickets por cobrar (los más antiguos) y cuántos hay en total en la sede. */
+    public record TicketsPorCobrarResponse(long total, List<TicketPorCobrarResponse> tickets) {
     }
 
     public record TicketCajaResponse(TicketResponse ticket, boolean cobrable, String mensaje) {

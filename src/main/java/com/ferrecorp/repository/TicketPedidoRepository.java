@@ -47,8 +47,23 @@ public interface TicketPedidoRepository extends JpaRepository<TicketPedido, Long
                                @Param("motivo") String motivo, @Param("empleadoId") Long empleadoId,
                                @Param("ahora") LocalDateTime ahora);
 
-    /** C32: tickets por cobrar de la sede, del más antiguo al más reciente (orden de llegada a caja). */
-    List<TicketPedido> findBySedeIdAndEstadoOrderByFechaCreacionAsc(Long sedeId, TicketPedido.Estado estado);
+    /**
+     * C32 / C39: tickets por cobrar de la sede, del más antiguo al más reciente (orden de llegada a caja).
+     * Trae solo las columnas de la lista en una consulta (sin cargar líneas ni entidades) y hasta {@code limite} filas.
+     * Columnas: id, numero, fechaCreacion, vendedor, documento del cliente, nombre del cliente, tipo de comprobante, total.
+     */
+    @Query("""
+            SELECT t.id, t.numero, t.fechaCreacion, v.nombres, c.numeroDocumento, c.nombreRazonSocial,
+                   t.tipoComprobante, t.total
+            FROM TicketPedido t JOIN t.vendedor v LEFT JOIN t.cliente c
+            WHERE t.sede.id = :sedeId AND t.estado = com.ferrecorp.model.TicketPedido.Estado.PENDIENTE
+            ORDER BY t.fechaCreacion ASC, t.id ASC
+            """)
+    List<Object[]> porCobrar(@Param("sedeId") Long sedeId, org.springframework.data.domain.Pageable limite);
+
+    /** C39: cuántos tickets por cobrar tiene la sede en total (la lista muestra solo los primeros). */
+    @Query("SELECT COUNT(t) FROM TicketPedido t WHERE t.sede.id = :sedeId AND t.estado = com.ferrecorp.model.TicketPedido.Estado.PENDIENTE")
+    long contarPorCobrar(@Param("sedeId") Long sedeId);
 
     /** PS3-8: tickets del vendedor en un rango de fechas (su día). */
     List<TicketPedido> findByVendedorIdAndFechaCreacionBetweenOrderByFechaCreacionDesc(

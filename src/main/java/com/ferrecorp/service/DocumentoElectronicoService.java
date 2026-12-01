@@ -1,20 +1,18 @@
 package com.ferrecorp.service;
 
 import com.ferrecorp.model.Comprobante;
-import com.ferrecorp.model.NotaCredito;
-import com.ferrecorp.model.Venta;
 import com.ferrecorp.repository.ComprobanteRepository;
 import com.ferrecorp.repository.NotaCreditoRepository;
-import com.ferrecorp.repository.VentaRepository;
 import com.ferrecorp.security.EmpleadoAutenticado;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Stream;
 
 /** HU5.7 / PS5-9: comprobantes y notas de crédito con su estado ante SUNAT. */
@@ -30,46 +28,40 @@ public class DocumentoElectronicoService {
 
     private final ComprobanteRepository comprobantes;
     private final NotaCreditoRepository notas;
-    private final VentaRepository ventas;
 
-    public DocumentoElectronicoService(ComprobanteRepository comprobantes, NotaCreditoRepository notas, VentaRepository ventas) {
+    public DocumentoElectronicoService(ComprobanteRepository comprobantes, NotaCreditoRepository notas) {
         this.comprobantes = comprobantes;
         this.notas = notas;
-        this.ventas = ventas;
     }
 
-    /** Los 200 comprobantes y las 200 notas más recientes; el Encargado de sede ve solo los suyos (PS4-11). */
+    /** Cuántos comprobantes y cuántas notas, como máximo, muestra la pantalla. */
+    static final int MAXIMO = 200;
+
+    /**
+     * Los 200 comprobantes y las 200 notas más recientes; el Encargado de sede ve solo los suyos (PS4-11).
+     * C39: dos consultas con solo las columnas de la tabla (antes se cargaban el JSON enviado a SUNAT y la venta entera
+     * de cada documento). La sede y el estado se filtran en la base, así que el de sede ve sus 200 más recientes.
+     */
     @Transactional(readOnly = true)
     public List<DocumentoResponse> listar(Comprobante.EstadoSunat estado, EmpleadoAutenticado actor) {
-        List<Comprobante> cs = comprobantes.findTop200ByOrderByIdDesc();
-        List<NotaCredito> ns = notas.findTop200ByOrderByIdDesc();
-        Set<Long> ventaIds = new HashSet<>();
-        cs.forEach(c -> ventaIds.add(c.getVentaId()));
-        ns.forEach(n -> ventaIds.add(n.getVentaId()));
-        Map<Long, Venta> porId = ventas.findAllById(ventaIds).stream().collect(Collectors.toMap(Venta::getId, Function.identity()));
-
+        Long sede = actor.esGeneral() ? null : actor.sedeId();
+        Pageable limite = PageRequest.of(0, MAXIMO);
         return Stream.concat(
-                        cs.stream().map(c -> {
-                            Venta v = porId.get(c.getVentaId());
-                            return new DocumentoResponse(c.getTipo().name(), c.getId(), c.getVentaId(), c.numeroCompleto(), null,
-                                    c.getFechaEmision(), v.getTicket().getSede().getNombre(), c.getClienteNombre(), c.getTotal(),
-                                    c.getEstado().name(), c.getEstadoSunat(), c.getSunatDescripcion(), c.getIntentosEnvio(),
-                                    c.getEnlacePdf());
-                        }),
-                        ns.stream().map(n -> {
-                            Venta v = porId.get(n.getVentaId());
-                            return new DocumentoResponse("NOTA_CREDITO", n.getId(), n.getVentaId(), n.numeroCompleto(),
-                                    n.getComprobante().numeroCompleto(), n.getFechaEmision(), v.getTicket().getSede().getNombre(),
-                                    n.getComprobante().getClienteNombre(), n.getTotal(), "EMITIDO", n.getEstadoSunat(),
-                                    n.getSunatDescripcion(), n.getIntentosEnvio(), n.getEnlacePdf());
-                        }))
-                .filter(d -> actor.esGeneral() || Objects.equals(sedeDe(porId.get(d.ventaId())), actor.sedeId()))
-                .filter(d -> estado == null || d.estadoSunat() == estado)
+                        comprobantes.filasRecientes(sede, estado, limite).stream().map(f -> new DocumentoResponse(
+                                ((Comprobante.Tipo) f[0]).name(), (Long) f[1], (Long) f[2], numero(f[3], f[4]), null,
+                                (LocalDateTime) f[5], (String) f[13], (String) f[6], (BigDecimal) f[7],
+                                ((Comprobante.Estado) f[8]).name(), (Comprobante.EstadoSunat) f[9], (String) f[10],
+                                (Integer) f[11], (String) f[12])),
+                        notas.filasRecientes(sede, estado, limite).stream().map(f -> new DocumentoResponse(
+                                "NOTA_CREDITO", (Long) f[0], (Long) f[1], numero(f[2], f[3]), numero(f[4], f[5]),
+                                (LocalDateTime) f[6], (String) f[13], (String) f[7], (BigDecimal) f[8], "EMITIDO",
+                                (Comprobante.EstadoSunat) f[9], (String) f[10], (Integer) f[11], (String) f[12])))
                 .sorted(Comparator.comparing(DocumentoResponse::fecha).reversed())
                 .toList();
     }
 
-    private static Long sedeDe(Venta v) {
-        return v.getTicket().getSede().getId();
+    /** Igual que {@code DocumentoElectronico.numeroCompleto()}: B001-00000008. */
+    private static String numero(Object serie, Object numero) {
+        return serie + "-" + String.format("%08d", (Integer) numero);
     }
 }

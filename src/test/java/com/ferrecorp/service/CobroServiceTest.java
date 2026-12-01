@@ -179,20 +179,38 @@ class CobroServiceTest {
 
     @Test
     void listaLosTicketsPorCobrarDeLaSedeDelCajero() { // C32
-        Empleado vendedor = new Empleado();
-        vendedor.setNombres("Piero");
-        ticket.setVendedor(vendedor);
-        when(tickets.findBySedeIdAndEstadoOrderByFechaCreacionAsc(10L, TicketPedido.Estado.PENDIENTE))
-                .thenReturn(java.util.List.of(ticket));
+        Object[] fila = {100L, "T-20261126-0001", java.time.LocalDateTime.of(2026, 11, 26, 9, 0), "Piero", null, null,
+                TicketPedido.TipoComprobante.BOLETA, new java.math.BigDecimal("150.00")};
+        when(tickets.porCobrar(eq(10L), any())).thenReturn(java.util.Collections.singletonList(fila));
 
-        var lista = servicio.ticketsPorCobrar(cajero);
+        var r = servicio.ticketsPorCobrar(cajero);
 
         verify(sesionCajaService).sesionActiva(cajero);          // con la caja cerrada no se listan
-        assertThat(lista).singleElement().satisfies(t -> {
+        verify(tickets, never()).contarPorCobrar(any());          // menos de 50: no hace falta contar aparte
+        assertThat(r.total()).isEqualTo(1);
+        assertThat(r.tickets()).singleElement().satisfies(t -> {
             assertThat(t.numero()).isEqualTo("T-20261126-0001");
             assertThat(t.cliente()).isEqualTo("Clientes varios"); // boleta simple sin cliente
             assertThat(t.vendedor()).isEqualTo("Piero");
             assertThat(t.total()).isEqualByComparingTo("150.00");
         });
+    }
+
+    @Test
+    void conMasDe50PorCobrarMuestraLosMasAntiguosYElTotal() { // C39
+        java.util.List<Object[]> cincuenta = new java.util.ArrayList<>();
+        for (long i = 1; i <= 50; i++) {
+            cincuenta.add(new Object[]{i, "T-20261126-" + String.format("%04d", i), java.time.LocalDateTime.of(2026, 11, 26, 9, 0),
+                    "Piero", "45678912", "Ana Díaz", TicketPedido.TipoComprobante.BOLETA, java.math.BigDecimal.TEN});
+        }
+        when(tickets.porCobrar(eq(10L), any())).thenReturn(cincuenta);
+        when(tickets.contarPorCobrar(10L)).thenReturn(180L);
+
+        var r = servicio.ticketsPorCobrar(cajero);
+
+        verify(tickets).porCobrar(eq(10L), argThat(p -> p.getPageSize() == 50 && p.getPageNumber() == 0));
+        assertThat(r.total()).isEqualTo(180);
+        assertThat(r.tickets()).hasSize(50);
+        assertThat(r.tickets().get(0).cliente()).isEqualTo("45678912 Ana Díaz");
     }
 }

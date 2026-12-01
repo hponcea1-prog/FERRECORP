@@ -366,3 +366,25 @@ Cada entrada indica qué decía el informe y cómo quedó en el código.
   - Los contadores vencidos se borran cada minuto, así que la memoria no crece sin fin.
   - Los topes se cambian en `application.properties` (`ferrecorp.limite.por-empleado` y `ferrecorp.limite.por-ip`).
   - No hay cambios en la base de datos.
+### C39 · Mejoras de rendimiento (RNF06–RNF10)
+- **Fecha:** 2026-11-30 · **Estado:** Implementado
+- **Antes:** con muchas sedes trabajando a la vez el sistema se volvía lento. En las pruebas de estrés, «Tickets por cobrar» cargaba todos los pendientes con sus líneas (1,8 s con miles de pendientes) y ocupaba las 10 conexiones a la base. Ventas, Comprobantes y Finanzas hacían una consulta por cada fila (problema N+1).
+- **Ahora:**
+  - **Tickets por cobrar** muestra los **50 más antiguos** y el total de la sede, por ejemplo «(180 · se muestran los 50 más antiguos)». Se trae en una sola consulta, sin cargar las líneas.
+  - **Comprobantes** ya no carga el JSON enviado a SUNAT ni la venta completa de cada documento. El Encargado de sede ve sus 200 comprobantes más recientes; antes se tomaban los 200 de todas las sedes y luego se filtraban los suyos.
+  - Las relaciones entre tablas se cargan **en bloques** (`hibernate.default_batch_fetch_size=100`), no fila por fila.
+  - **Caché de 30 segundos:**
+    - **Configuración:** antes se leía la tabla dos veces en cada petición. Al cambiar un valor desde el sistema se actualiza al instante.
+    - **Dashboard:** sus cifras pueden tener hasta 30 s de antigüedad. Cada sede solo comparte caché con la suya.
+  - **20 conexiones** a MySQL (antes 10) y **compresión gzip** de JSON, HTML, CSS y JS.
+- **Medición en la base real** (consultas SQL por pantalla, contando las de control de transacción):
+
+  | Pantalla | Antes | Ahora |
+  |---|---|---|
+  | Petición simple | 24 | 12 |
+  | Ventas del mes | 58 | 20 |
+  | Comprobantes | 57 | 13 |
+  | Finanzas del mes | 54 | 19 |
+  | Dashboard completo | 231 | 120 (54 con caché) |
+
+- No hay cambios en la base de datos.

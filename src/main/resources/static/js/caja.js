@@ -449,7 +449,8 @@
     async function cargarPendientes() {
         const cuerpo = $("cb-pend-tabla");
         try {
-            const lista = await api("/api/cobro/tickets/pendientes");
+            // C39: llegan los más antiguos (hasta 50) y el total de la sede
+            const { total, tickets: lista } = await api("/api/cobro/tickets/pendientes");
             cuerpo.replaceChildren(...lista.map(t => {
                 const tr = document.createElement("tr");
                 if (ticketActual && ticketActual.id === t.id) tr.className = "fila-elegida";
@@ -469,7 +470,8 @@
                 return tr;
             }));
             $("cb-pend-vacio").hidden = lista.length > 0;
-            $("cb-pend-cuenta").textContent = lista.length ? `(${lista.length})` : "";
+            $("cb-pend-cuenta").textContent = !total ? ""
+                : total > lista.length ? `(${total} · se muestran los ${lista.length} más antiguos)` : `(${total})`;
         } catch (err) {
             cuerpo.replaceChildren();
             $("cb-pend-vacio").hidden = false;
