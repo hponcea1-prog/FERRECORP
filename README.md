@@ -12,7 +12,7 @@ Sirve para:
 
 Tiene tres roles: **Encargado**, **Vendedor** y **Cajero**.
 
-> Proyecto académico. Los DNI, RUC y nombres de `datos/` son **ficticios**. La conexión con SUNAT (Nubefact) y con la consulta de DNI/RUC (Decolecta) está preparada, pero queda apagada si no se definen sus tokens.
+> Proyecto académico. Los DNI, RUC y nombres de `datos/` son **ficticios**. La conexión con SUNAT (Nubefact) y con la consulta de DNI/RUC (Decolecta o ApiPeru) está preparada, pero queda apagada si no se definen sus tokens.
 
 ## Tecnologías
 
@@ -51,8 +51,8 @@ Tiene tres roles: **Encargado**, **Vendedor** y **Cajero**.
    | `DB_USER` | No (`root`) | Usuario de MySQL |
    | `FERRECORP_ADMIN_USER` / `FERRECORP_ADMIN_PASSWORD` | La primera vez | Crean el primer Encargado si no hay empleados |
    | `FERRECORP_JWT_SECRET` | No | Clave de 32 o más caracteres para que las sesiones sobrevivan a un reinicio |
-   | `FERRECORP_CONSULTA_PROVEEDOR` | No (`padron`) | Consulta de DNI/RUC: `padron`, `decolecta` o `ninguno` |
-   | `DECOLECTA_TOKEN`, `NUBEFACT_RUTA`, `NUBEFACT_TOKEN` | No | Servicios reales de consulta y facturación |
+   | `FERRECORP_CONSULTA_PROVEEDOR` | No (`padron`) | Consulta de DNI/RUC: `padron`, `decolecta`, `apiperu` o `ninguno` |
+   | `DECOLECTA_TOKEN`, `APIPERU_TOKEN`, `NUBEFACT_RUTA`, `NUBEFACT_TOKEN` | No | Servicios reales de consulta y facturación |
 
 3. **Inicia el sistema:** doble clic en `iniciar-ferrecorp.cmd`. También puedes ejecutar `mvnw spring-boot:run`.
 

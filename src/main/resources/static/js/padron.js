@@ -5,7 +5,7 @@
     if (!window.Panel || window.Panel.yo.rol !== "ENCARGADO") return;
     const { esGeneral, avisar } = window.Panel;
     const $ = (id) => document.getElementById(id);
-    const PROVEEDORES = { padron: "Padrón local (base de datos)", decolecta: "Decolecta (API)", ninguno: "Ninguno: registro manual" };
+    const PROVEEDORES = { padron: "Padrón local (base de datos)", decolecta: "Decolecta (API)", apiperu: "ApiPeru (API)", ninguno: "Ninguno: registro manual" };
 
     async function cargarEstado() {
         try {

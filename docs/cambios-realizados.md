@@ -388,3 +388,15 @@ Cada entrada indica qué decía el informe y cómo quedó en el código.
   | Dashboard completo | 231 | 120 (54 con caché) |
 
 - No hay cambios en la base de datos.
+
+### C40 · Consulta de DNI/RUC con ApiPeru (CU05, CU06, RNF17, RNF18)
+- **Fecha:** 2026-11-30 · **Estado:** Implementado
+- **Antes (C25, C27):** la consulta de DNI/RUC podía usar el padrón local, Decolecta o ninguno.
+- **Ahora:**
+  - **Proveedor nuevo:** `apiperu` (apiperu.dev), que se elige con `FERRECORP_CONSULTA_PROVEEDOR=apiperu` y se activa con el token en `APIPERU_TOKEN`. El token no va en el código. El padrón local sigue siendo el valor por defecto.
+  - **DNI:** se consulta `POST /dni`. El nombre se guarda como «NOMBRES APELLIDOS», igual que con Decolecta.
+  - **RUC:** se consulta `POST /ruc-sunat`, que trae la dirección completa. Si el plan no incluye ese servicio (HTTP 403), se usa `POST /ruc`, que trae el padrón reducido de SUNAT.
+  - **Fallos:** si no hay token, se acabaron los créditos (429), el token es inválido (401) o no hay respuesta en 5 s, el sistema muestra «Servicio de consulta no disponible» y pasa al registro manual (CU05 2.1). Si el documento no existe, se trata como «no encontrado».
+  - **Origen de los datos:** los clientes quedan con origen RENIEC (DNI) o SUNAT (RUC), como con Decolecta. ApiPeru aclara que no se conecta directamente con RENIEC: sus datos de DNI vienen de fuentes públicas.
+  - **Privacidad (PS5-10):** no se escriben nombres, documentos ni el token en los registros del servidor.
+- No hay cambios en la base de datos.

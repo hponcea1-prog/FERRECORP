@@ -14,6 +14,7 @@ import java.util.Locale;
  * <ul>
  *   <li>{@code padron} (por defecto): padrón cargado en la base de datos.</li>
  *   <li>{@code decolecta}: API de Decolecta (requiere {@code DECOLECTA_TOKEN}).</li>
+ *   <li>{@code apiperu}: API de ApiPeru (requiere {@code APIPERU_TOKEN}, C40).</li>
  *   <li>{@code ninguno}: sin consulta; siempre registro manual (CU05 2.1).</li>
  * </ul>
  * Para conectar otra API (por ejemplo una de SUNAT) basta con otra clase que implemente
@@ -29,10 +30,12 @@ public class ConsultaDocumentoSelector implements ConsultaDocumentoCliente {
     private final ConsultaDocumentoCliente activo;
 
     public ConsultaDocumentoSelector(@Value("${ferrecorp.consulta.proveedor:padron}") String proveedor,
-                                     PadronLocalCliente padron, DecolectaCliente decolecta) {
+                                     PadronLocalCliente padron, DecolectaCliente decolecta,
+                                     ApiPeruCliente apiperu) {
         this.proveedor = proveedor == null ? "padron" : proveedor.trim().toLowerCase(Locale.ROOT);
         this.activo = switch (this.proveedor) {
             case "decolecta" -> decolecta;
+            case "apiperu" -> apiperu;
             case "ninguno" -> null;
             default -> padron;
         };
@@ -41,7 +44,13 @@ public class ConsultaDocumentoSelector implements ConsultaDocumentoCliente {
 
     /** Nombre del proveedor en uso, para mostrarlo en pantalla. */
     public String nombreActivo() {
-        return activo == null ? "ninguno" : activo instanceof DecolectaCliente ? "decolecta" : "padron";
+        if (activo == null) {
+            return "ninguno";
+        }
+        if (activo instanceof DecolectaCliente) {
+            return "decolecta";
+        }
+        return activo instanceof ApiPeruCliente ? "apiperu" : "padron";
     }
 
     @Override
