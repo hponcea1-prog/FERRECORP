@@ -1,6 +1,7 @@
 package com.ferrecorp.security;
 
 import com.ferrecorp.repository.EmpleadoRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -15,6 +16,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.Clock;
 
 /**
  * Control de acceso por rol (RF02, RNF05).
@@ -30,7 +32,9 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain cadenaSeguridad(HttpSecurity http, JwtService jwtService,
-                                               EmpleadoRepository empleados, SesionesActivas sesiones) throws Exception {
+                                               EmpleadoRepository empleados, SesionesActivas sesiones,
+                                               @Value("${ferrecorp.limite.por-empleado:300}") int limitePorEmpleado,
+                                               @Value("${ferrecorp.limite.por-ip:600}") int limitePorIp) throws Exception {
         http
                 // La API no usa cookies de sesión: el token viaja en la cabecera, así que no aplica CSRF.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -75,7 +79,9 @@ public class SecurityConfig {
                         .accessDeniedHandler((req, res, ex) ->
                                 escribirError(res, HttpServletResponse.SC_FORBIDDEN,
                                         "No tiene permiso para usar esta opción")))
-                .addFilterBefore(new JwtFiltro(jwtService, empleados, sesiones), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtFiltro(jwtService, empleados, sesiones), UsernamePasswordAuthenticationFilter.class)
+                // C38: va después del JWT para contar también por empleado (además de por IP).
+                .addFilterAfter(new LimitePeticiones(limitePorEmpleado, limitePorIp, Clock.systemUTC()), JwtFiltro.class);
         return http.build();
     }
 

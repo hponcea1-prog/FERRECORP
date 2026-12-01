@@ -355,4 +355,14 @@ Cada entrada indica qué decía el informe y cómo quedó en el código.
   - El único Encargado general (sin sede) es el que crea el sistema al instalarse (`FERRECORP_ADMIN_USER`, hoy «Administrador_Ferrecorp»).
   - El formulario ya no ofrece «Todas las sedes» y el servidor rechaza un registro sin sede con «Seleccione la sede del empleado».
   - El general sigue pudiendo registrar Encargados **de sede**.
-- **Dato existente:** «User_Admi_Esperanza» se creó antes como Encargado sin sede, pero está **dado de baja** y no puede iniciar sesión. No se modificó.
+- **Dato existente:** «User_Admi_Esperanza» se creó antes como Encargado sin sede, pero está **dado de baja** y no puede iniciar sesión. No se modificó.### C38 · Límite de peticiones a la API (RNF01, RNF02; amplía C29)
+- **Fecha:** 2026-11-30 · **Estado:** Implementado
+- **Antes:** el informe no pide un límite de peticiones. C29 solo frenaba los intentos fallidos de inicio de sesión.
+- **Origen:** un integrante propuso en su copia un filtro de 60 peticiones por minuto por IP. En las pruebas de estrés esa versión bloqueó el 88 % del uso normal de 7 sedes que salen por la misma IP, y se evadía cambiando la cabecera `X-Forwarded-For`. El usuario aprobó traer la idea corregida.
+- **Ahora:**
+  - Cada **empleado** puede hacer hasta **300 peticiones por minuto** a la API, y cada **IP** hasta **600**. Al pasarse, el sistema responde 429 «Demasiadas peticiones seguidas. Espere N segundo(s)…», con la cabecera `Retry-After`.
+  - La IP es la real de la conexión. No se lee `X-Forwarded-For` a mano: en el perfil «publico», Spring ya la reemplaza por la IP que informa el túnel (C29).
+  - Solo cubre `/api/`; las pantallas y archivos estáticos no se limitan.
+  - Los contadores vencidos se borran cada minuto, así que la memoria no crece sin fin.
+  - Los topes se cambian en `application.properties` (`ferrecorp.limite.por-empleado` y `ferrecorp.limite.por-ip`).
+  - No hay cambios en la base de datos.
